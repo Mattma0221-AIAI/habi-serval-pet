@@ -1,0 +1,1592 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>藪貓電子寵物</title>
+    <script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      const target = params.get("hatch_target");
+      if (target === "tv" || target === "charm") root.dataset.hatchTarget = target;
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet" />
+    <link rel="preload" as="video" href="asset-b5adf735578f.mp4" type="video/mp4" />
+    <style>
+      :root{
+        color-scheme: light;
+        --ink:#2f2a1c; --muted:#6f6248; --gold:#d99a2b; --accent:#2e7d5b; --accent-ink:#1f6b4a;
+        --glass:rgba(255,255,248,.70); --glass-strong:rgba(255,255,248,.94);
+        --line:rgba(90,115,62,.38); --surface:#fffdf4; --surface2:#f0f5df; --sheet-line:#d5e0ba;
+        --bad:#d94f45; --warn:#d9822b;
+      }
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0;height:100%}
+      body{
+        font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+        /* savanna sky-to-grass, so any screen wider than the video
+           still reads as open grassland rather than a flat slab */
+        background:linear-gradient(180deg,#7fb0d6 0%,#a8c8dd 30%,#d8e2c8 42%,#a9b96f 52%,#7d9159 78%,#5f7a45 100%);
+        color:var(--ink); height:100dvh; overflow:hidden;
+      }
+      button,input,textarea{font:inherit;color:inherit}
+      button{cursor:pointer}
+      button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+
+      /* ---------- full-screen video stage ---------- */
+      /* the clips fill the whole frame (540x1168) with sharp savanna
+         right to the edges and HABI complete from ears to feet, so the
+         stage never gets much wider than that ratio */
+      .wrap{position:relative;height:100dvh;max-width:min(540px,calc(100dvh * 0.4623));margin:0 auto;overflow:hidden;background:linear-gradient(180deg,#7fb0d6 0%,#a8c8dd 30%,#d8e2c8 42%,#a9b96f 52%,#7d9159 78%,#5f7a45 100%)}
+      .stage{position:absolute;inset:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .vid{
+        position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+        opacity:0;transition:opacity .5s ease;background:#7fb0d6;object-position:center;
+      }
+      .vid.on{opacity:1}
+      .shade{position:absolute;left:0;right:0;pointer-events:none;z-index:2}
+      .shade.top{top:0;height:110px;background:linear-gradient(180deg,rgba(30,48,38,.10),transparent)}
+      .shade.bottom{bottom:0;height:90px;background:linear-gradient(0deg,rgba(38,58,30,.20),transparent)}
+      .zzz{position:absolute;right:12%;top:24%;z-index:4;font-family:"Noto Serif TC",serif;font-weight:900;color:#fff3c4;font-size:24px;display:none;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+      .zzz.on{display:block}
+      .zzz span{display:inline-block;animation:zfloat 2.4s ease-in-out infinite}
+      .zzz span:nth-child(2){animation-delay:.5s;font-size:32px}
+      .zzz span:nth-child(3){animation-delay:1s;font-size:42px}
+      @keyframes zfloat{0%,100%{transform:translateY(0);opacity:.65}50%{transform:translateY(-12px);opacity:1}}
+      .particle{position:absolute;z-index:6;pointer-events:none;font-weight:900;animation:floatup 1.5s ease-out forwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+      @keyframes floatup{0%{transform:translateY(0) scale(.8);opacity:0}18%{opacity:1}100%{transform:translateY(-110px) scale(1.15) rotate(8deg);opacity:0}}
+      .game-chip{
+        position:absolute;top:132px;right:10px;z-index:5;background:var(--glass-strong);color:var(--accent-ink);
+        border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;display:none;
+      }
+      .game-chip.on{display:block}
+
+      /* ---------- compact overlay UI ---------- */
+      .ui{
+        position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;pointer-events:none;
+        padding:10px 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      }
+      .ui > *{pointer-events:auto}
+      .ui .spacer{flex:1;pointer-events:none}
+      .topbar{display:flex;align-items:center;gap:7px;min-width:0}
+      .namebox{
+        display:flex;align-items:center;gap:2px;background:var(--glass);border:1.5px solid var(--line);
+        border-radius:999px;padding:3px 8px 3px 13px;backdrop-filter:blur(8px);min-width:0;
+      }
+      #petNameInput{
+        font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:.04em;font-size:20px;line-height:1.25;
+        background:transparent;border:none;padding:0;width:64px;color:var(--ink);min-width:0;
+      }
+      .namebox .pencil{color:var(--accent-ink);font-size:13px;flex:none}
+      .level-badge{background:linear-gradient(135deg,#f0c46a,#c98a2e);color:#2a1c08;border-radius:999px;padding:4px 10px;font-weight:900;font-size:12px;white-space:nowrap}
+      .level-badge small{font-weight:500;opacity:.88}
+      .topbar .grow{flex:1;pointer-events:none}
+      .coinbox{display:flex;align-items:center;gap:5px;background:var(--glass);border:1.5px solid var(--line);border-radius:999px;padding:3px 11px 3px 4px;font-weight:900;font-size:14px;backdrop-filter:blur(8px)}
+      .coin{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#ffe9a8,var(--gold) 60%,#c98a1d);display:grid;place-items:center;color:#7a4a08;font-size:11px;font-weight:900;border:1.5px solid #c98a1d}
+
+      /* small status strip */
+      .stats{
+        margin-top:7px;background:var(--glass);border:1.5px solid var(--line);border-radius:14px;
+        padding:6px 11px 5px;backdrop-filter:blur(8px);
+      }
+      .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+      .stat-head{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;margin-bottom:3px;white-space:nowrap}
+      .stat-head svg{width:13px;height:13px;flex:none}
+      .stat-head .val{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:500}
+      .bar{height:4.5px;background:rgba(70,85,50,.20);border-radius:999px;overflow:hidden}
+      .bar>i{display:block;height:100%;border-radius:999px;transition:width .6s ease;background:linear-gradient(90deg,#4da35e,#d9b23c)}
+      .bar>i.mid{background:var(--warn)} .bar>i.low{background:var(--bad)}
+      .exp-row{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:10.5px;font-weight:700;color:var(--muted)}
+      .exp-row .bar{flex:1;height:3.5px}
+      .exp-row .bar>i{background:linear-gradient(90deg,var(--accent),#e0a83c)}
+
+      .utility{display:flex;gap:5px;margin-top:7px;justify-content:flex-end;flex-wrap:nowrap}
+      .chip{
+        background:var(--glass);border:1.5px solid var(--line);border-radius:999px;backdrop-filter:blur(8px);
+        padding:3px 8px;font-weight:700;font-size:11.5px;white-space:nowrap;min-height:26px;color:var(--ink);
+        transition:border-color .15s,transform .15s;
+      }
+      .chip:hover{border-color:var(--accent)}
+      .chip:active{transform:scale(.95)}
+
+      /* status line: no frame, just centered text in the same spot */
+      .ui .speech-row{display:flex;justify-content:center;margin-bottom:8px;pointer-events:none}
+      .speech{
+        max-width:92%;background:none;border:none;box-shadow:none;color:#fff8ec;
+        padding:7px 12px;font-size:13.5px;line-height:1.5;font-weight:700;text-align:center;
+        text-shadow:0 1px 3px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.85),0 0 24px rgba(0,0,0,.55);
+        opacity:0;transition:opacity .35s ease;
+      }
+      .speech.on{opacity:1}
+      @media (prefers-reduced-motion:reduce){ .speech{transition:none} }
+      .speech.pop{animation:speechpop .35s ease}
+      @keyframes speechpop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+
+      /* bottom drawer: tucked away so it never covers the serval */
+      .drawer{display:flex;flex-direction:column}
+      .drawer-handle{
+        align-self:center;display:flex;align-items:center;gap:7px;
+        background:var(--glass);border:1.5px solid var(--line);border-radius:999px;
+        padding:6px 18px;font-weight:700;font-size:13px;color:var(--accent-ink);
+        backdrop-filter:blur(8px);min-height:36px;transition:border-color .15s,transform .15s;
+      }
+      .drawer-handle:hover{border-color:var(--accent)}
+      .drawer-handle:active{transform:scale(.95)}
+      .drawer-handle .chev{display:inline-block;transition:transform .35s ease;font-size:12px}
+      .drawer.open .drawer-handle .chev{transform:rotate(180deg)}
+      .drawer .actions{
+        display:none;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;
+      }
+      .drawer.open .actions{
+        display:grid;margin-top:8px;animation:drawerup .38s ease;
+      }
+      @keyframes drawerup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){
+        .drawer.open .actions{animation:none}
+        .drawer-handle .chev{transition:none}
+      }
+      /* small action buttons */
+      .act{
+        border:1.5px solid var(--line);background:var(--glass);border-radius:14px;padding:6px 2px 5px;
+        display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:12.5px;min-height:52px;
+        backdrop-filter:blur(8px);color:var(--ink);transition:transform .15s,border-color .15s,background .15s;
+      }
+      .act svg{width:21px;height:21px}
+      .act:hover{border-color:var(--accent)}
+      .act:active{transform:scale(.94)}
+      .act.active{background:rgba(46,125,91,.20);border-color:var(--accent);color:var(--accent-ink)}
+      .act.playing{border-color:var(--gold);background:rgba(240,196,106,.55);color:#6b4a08}
+
+      /* ---------- microphone: bottom right, tap once then it keeps listening ---------- */
+      .mic-wrap{
+        position:absolute;right:12px;z-index:12;display:flex;align-items:center;gap:7px;
+        bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+        transition:bottom .38s ease;
+      }
+      .wrap.drawer-open .mic-wrap{
+        bottom:calc(188px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      }
+      .wrap.drawer-open .mic-label{display:none}
+      .wrap.drawer-open .speech{max-width:66%}
+      .mic-label{
+        display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#fff8ec;
+        text-shadow:0 1px 3px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.85);
+      }
+      .mic-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);flex:none}
+      .mic-wrap.listening .mic-dot{background:#37d67a;animation:micpulse 1.6s ease-in-out infinite}
+      @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(55,214,122,.55)}50%{box-shadow:0 0 0 6px rgba(55,214,122,0)}}
+      .mic-btn{
+        width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+        background:var(--glass);border:1.5px solid var(--line);backdrop-filter:blur(8px);
+        color:var(--accent-ink);transition:transform .15s,background .2s,color .2s,border-color .2s;
+      }
+      .mic-btn svg{width:21px;height:21px}
+      .mic-btn:hover{border-color:var(--accent)}
+      .mic-btn:active{transform:scale(.93)}
+      .mic-wrap.listening .mic-btn{background:rgba(46,125,91,.88);border-color:#2e7d5b;color:#fff}
+      .heard{
+        position:absolute;right:0;bottom:calc(100% + 9px);max-width:min(78vw,320px);
+        background:rgba(24,38,28,.82);color:#fff8ec;border:1.5px solid rgba(255,248,236,.35);
+        border-radius:14px;padding:7px 12px;font-size:13px;font-weight:700;line-height:1.45;
+        text-align:right;opacity:0;transform:translateY(5px);pointer-events:none;
+        transition:opacity .25s ease,transform .25s ease;white-space:normal;word-break:break-word;
+      }
+      .heard.on{opacity:1;transform:none}
+      @media (prefers-reduced-motion:reduce){ .heard{transition:none} }
+      @media (prefers-reduced-motion:reduce){
+        .mic-wrap{transition:none}
+        .mic-wrap.listening .mic-dot{animation:none}
+      }
+
+      /* ---------- bottom sheets ---------- */
+      .backdrop{position:fixed;inset:0;z-index:55;background:rgba(42,64,52,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+      .backdrop.on{opacity:1;pointer-events:auto}
+      .sheet,.subpanel{
+        position:fixed;left:50%;bottom:0;z-index:60;width:min(540px,100%);
+        max-height:min(82dvh,760px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+        background:var(--surface);border:2px solid var(--sheet-line);border-bottom:none;
+        border-radius:26px 26px 0 0;box-shadow:0 -16px 44px rgba(50,80,60,.35);
+        padding:14px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+        display:none;transform:translateX(-50%);
+      }
+      .sheet.on,.subpanel.on{display:block;animation:sheetup .38s cubic-bezier(.32,.9,.3,1)}
+      @keyframes sheetup{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+      .sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+      .sheet-head::before{content:"";position:absolute;top:7px;left:50%;transform:translateX(-50%);width:44px;height:5px;border-radius:99px;background:var(--sheet-line)}
+      .sheet-head h2,.sheet-head h3{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;letter-spacing:.03em;font-size:21px;margin:6px 0 0;flex:1}
+      .sheet-close{width:36px;height:36px;flex:none;border-radius:50%;border:2px solid var(--sheet-line);background:var(--surface2);font-size:16px;font-weight:900;line-height:1;margin-top:6px}
+      .sheet-close:hover{border-color:var(--accent)}
+      .skill-grid{display:grid;grid-template-columns:1fr;gap:9px}
+      .skill{text-align:left;border:2px solid var(--sheet-line);background:var(--surface);border-radius:16px;padding:11px 14px;display:flex;gap:11px;align-items:center;transition:border-color .15s,transform .15s;min-height:56px}
+      .skill:hover{border-color:var(--accent);transform:translateY(-2px)}
+      .skill svg{width:30px;height:30px;flex:none}
+      .skill b{display:block;font-size:15.5px}
+      .skill span{font-size:12.5px;color:var(--muted);line-height:1.45;display:block}
+      .skill .say-it{margin-left:auto;font-weight:900;color:var(--accent-ink);white-space:nowrap;font-size:13.5px;background:var(--surface2);border:1.5px solid var(--sheet-line);border-radius:999px;padding:4px 11px}
+      .voice-hint{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:1.65}
+      .voice-hint b{color:var(--accent-ink)}
+      .chat-row{display:flex;gap:9px}
+      .chat-row input{flex:1;min-width:0;border:2px solid var(--sheet-line);border-radius:14px;padding:11px 14px;background:var(--surface);font-size:15px}
+      .btn{border:2px solid #c98a2e;background:linear-gradient(135deg,#f0c46a,#d98f2e);color:#2a1c08;font-weight:900;border-radius:14px;padding:10px 20px;font-size:15px;transition:transform .15s,filter .15s;white-space:nowrap;min-height:44px}
+      .btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+      .btn:active{transform:scale(.96)}
+      .btn.ghost{background:transparent;color:var(--accent-ink);border-color:var(--sheet-line)}
+      .btn.teal{background:transparent;color:var(--accent-ink);border-color:#7fae8d}
+      .quick-chats{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+      .quick-chats button{border:1.5px solid var(--sheet-line);background:var(--surface2);border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:500;min-height:38px}
+      .quick-chats button:hover{border-color:var(--accent)}
+      .gift p.lead{margin:0 0 14px;color:var(--muted);line-height:1.65;font-size:15px}
+      .field{margin-bottom:13px}
+      .field label{display:block;font-size:13px;font-weight:900;color:var(--muted);margin-bottom:6px}
+      .field input,.field textarea{width:100%;border:2px solid var(--sheet-line);border-radius:14px;padding:11px 14px;background:var(--surface);font-size:15px;resize:vertical}
+      .code-box{width:100%;border:2px dashed var(--accent);border-radius:14px;padding:12px 14px;background:var(--surface);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all;line-height:1.6;min-height:64px}
+      .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+      .gift-status{margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--accent-ink);line-height:1.5}
+      .gift-status:empty{display:none}
+      @media (max-width:400px){
+        .level-badge small{display:none}
+        #petNameInput{font-size:18px}
+        .stat-head{font-size:10.5px;gap:3px}
+        .stats-grid{gap:7px}
+        .speech{max-width:96%;font-size:12.5px}
+      }
+      @media (max-height:640px){
+        .act{min-height:46px}.act svg{width:18px;height:18px}
+        .speech{font-size:12.5px;padding:6px 10px}
+      }
+
+      /* ---------- widget ---------- */
+      .widget{display:none}
+      html[data-hatch-view="widget"] body{background:transparent}
+      html[data-hatch-view="widget"] .wrap{display:none}
+      html[data-hatch-view="widget"] .widget{
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+        height:100vh;height:100dvh;padding:16px 12px 12px;text-align:center;color:#2f2a1c;
+        background:linear-gradient(180deg,#a8d2ea 0%,#dcecc8 68%,#f2e2b8 100%);
+      }
+      .widget .w-face{width:86px;height:auto}
+      html[data-hatch-size="medium"] .widget{flex-direction:row;text-align:left;gap:16px;padding:16px 24px 12px}
+      html[data-hatch-size="medium"] .w-face{width:118px}
+      html[data-hatch-size="large"] .w-face{width:190px}
+      .widget .w-name{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:22px;line-height:1.15}
+      html[data-hatch-size="large"] .w-name{font-size:30px}
+      .widget .w-line{font-size:13px;color:#5c6647;line-height:1.45}
+      .widget .w-pills{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+      html[data-hatch-size="medium"] .w-pills{justify-content:flex-start}
+      html[data-hatch-size="small"] .w-pills,html[data-hatch-size="watch"] .w-pills,html[data-hatch-size="watch_round"] .w-pills{display:none}
+      .widget .w-pill{background:rgba(255,255,248,.75);border:1.5px solid #8fb573;color:#1f6b4a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+      @media (prefers-reduced-motion:reduce){
+        .zzz span{animation:none!important}
+        .sheet.on,.subpanel.on{animation:none}
+        .backdrop,.vid{transition:none}
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 4.5 6.1 4.5c2.2 0 3.9 1.2 5.9 3.4 2-2.2 3.7-3.4 5.9-3.4 3.8 0 5.7 4.1 4.1 7.2C19.5 16.1 12 21 12 21z" fill="#e86a92"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.6 8.6 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="#f2b544"/><path d="M18.6 3.4l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="#e86a92"/></symbol>
+        <symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="12" cy="16.4" rx="5.4" ry="4.4" fill="#e08a2e"/><ellipse cx="4.6" cy="11.4" rx="2.1" ry="2.7" fill="#e08a2e" transform="rotate(-18 4.6 11.4)"/><ellipse cx="8.8" cy="7.6" rx="2.2" ry="2.9" fill="#e08a2e" transform="rotate(-6 8.8 7.6)"/><ellipse cx="15.2" cy="7.6" rx="2.2" ry="2.9" fill="#e08a2e" transform="rotate(6 15.2 7.6)"/><ellipse cx="19.4" cy="11.4" rx="2.1" ry="2.7" fill="#e08a2e" transform="rotate(18 19.4 11.4)"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5.4 4.6V5A1 1 0 0 1 4 4z" fill="#1f7a6d"/><circle cx="8.4" cy="10" r="1.5" fill="#fff"/><circle cx="12.4" cy="10" r="1.5" fill="#fff"/><circle cx="16.4" cy="10" r="1.5" fill="#fff"/></symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 2 4.6 13.4h5.2L8.6 22l8.8-11.6h-5.4z" fill="#f2b544"/></symbol>
+        <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18c0 5-3.6 8.4-9 8.4S3 16 3 11z" fill="#e96f4e"/><ellipse cx="12" cy="11" rx="9" ry="2" fill="#c4522f"/><circle cx="9" cy="9.6" r="2" fill="#a9713a"/><circle cx="13.6" cy="9.2" r="2.3" fill="#bd8446"/><circle cx="16.6" cy="10" r="1.6" fill="#a9713a"/></symbol>
+        <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#e23b3b"/><path d="M4.5 8.5c4.5 2.6 10.5 2.6 15 0M4.5 15.5c4.5-2.6 10.5-2.6 15 0" fill="none" stroke="#fff" stroke-width="1.7"/></symbol>
+        <symbol id="i-meat" viewBox="0 0 24 24"><path d="M15.8 3.6a6.4 6.4 0 1 1-8.6 8.6L4 15.4a2.9 2.9 0 1 0 4.1 4.1l3.2-3.2a6.4 6.4 0 0 0 4.5-12.7z" fill="#d95f4e"/><ellipse cx="15" cy="9" rx="3" ry="3.8" fill="#f0927f" transform="rotate(24 15 9)"/></symbol>
+      </defs>
+    </svg>
+
+    <div class="wrap">
+      <div class="stage" id="stage" role="button" tabindex="0" aria-label="點一點藪貓，摸摸牠">
+        <video class="vid on" id="vidA" src="asset-b5adf735578f.mp4" poster="asset-71d0a3ea0342.jpg" muted playsinline preload="auto" aria-label="藪貓影片"></video>
+        <video class="vid" id="vidB" poster="asset-71d0a3ea0342.jpg" muted playsinline preload="metadata" aria-hidden="true"></video>
+        <div class="shade top"></div>
+        <div class="shade bottom"></div>
+        <div class="game-chip" id="gameChip">撲到 0</div>
+        <div class="zzz" id="zzz"><span>Z</span><span>Z</span><span>Z</span></div>
+      </div>
+
+      <div class="ui">
+        <header class="topbar">
+          <div class="namebox" title="點名字可以改">
+            <input id="petNameInput" value="HABI" maxlength="8" aria-label="給藪貓起名字，點這裡改名" />
+            <span class="pencil" aria-hidden="true">✎</span>
+          </div>
+          <span class="level-badge">Lv.<span id="levelNum">1</span> <small id="levelTitle">草原幼崽</small></span>
+          <div class="grow"></div>
+          <div class="coinbox" title="金幣"><span class="coin">金</span><span id="coinNum">60</span></div>
+        </header>
+
+        <section class="stats" aria-label="寵物狀態">
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="stat-head"><svg viewBox="0 0 24 24"><use href="#i-bowl"/></svg>飽食<span class="val" id="val-full">72</span></div>
+              <div class="bar"><i id="bar-full" style="width:72%"></i></div>
+            </div>
+            <div class="stat">
+              <div class="stat-head"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>心情<span class="val" id="val-mood">80</span></div>
+              <div class="bar"><i id="bar-mood" style="width:80%"></i></div>
+            </div>
+            <div class="stat">
+              <div class="stat-head"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg>精力<span class="val" id="val-energy">85</span></div>
+              <div class="bar"><i id="bar-energy" style="width:85%"></i></div>
+            </div>
+          </div>
+          <div class="exp-row">
+            <span>親密度</span>
+            <div class="bar"><i id="bar-exp" style="width:0%"></i></div>
+            <span id="expText">0 / 50</span>
+          </div>
+        </section>
+
+        <nav class="utility" aria-label="更多">
+          <button class="chip" data-sheet="sheetGift">送朋友</button>
+          <button class="chip" id="soundBtn" aria-pressed="true">聲音：開</button>
+          <button class="chip" id="resetBtn">重新領養</button>
+        </nav>
+
+        <div class="spacer"></div>
+
+        <div class="speech-row">
+          <div class="speech on" id="speech">我是 HABI。點右下角麥克風開啟後，喊「HABI」我就過來，說「坐下」「握手」「換手」「轉圈」「裝死」也會照做。</div>
+        </div>
+
+        <div class="drawer" id="drawer">
+          <button class="drawer-handle" id="drawerHandle" aria-expanded="false" aria-controls="actions">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-paw"/></svg><span id="drawerHandleLabel">陪牠玩</span><span class="chev" aria-hidden="true">▴</span>
+          </button>
+          <section class="actions" id="actions" aria-label="陪牠玩">
+          <button class="act" id="actPet"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>摸摸頭</button>
+          <button class="act" id="actFeed"><svg viewBox="0 0 24 24"><use href="#i-meat"/></svg>餵雞腿</button>
+          <button class="act" id="actGame"><svg viewBox="0 0 24 24"><use href="#i-paw"/></svg>撲蝴蝶</button>
+          <button class="act" id="actToy"><svg viewBox="0 0 24 24"><use href="#i-ball"/></svg>玩球</button>
+          <button class="act" id="actTrain" data-panel="panelTrain" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg>訓練</button>
+          <button class="act" id="actSleep"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg><span id="sleepLabel">睡覺</span></button>
+          <button class="act" id="actWalk"><svg viewBox="0 0 24 24"><use href="#i-paw"/></svg>去散步</button>
+          <button class="act" data-panel="panelChat" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg>聊天</button>
+          </section>
+        </div>
+      </div>
+
+      <div class="mic-wrap" id="micWrap">
+        <div class="heard" id="heard" aria-live="polite"></div>
+        <span class="mic-label"><span id="micLabel">喊 HABI</span><span class="mic-dot" aria-hidden="true"></span></span>
+        <button class="mic-btn" id="micBtn" aria-pressed="false" aria-label="開啟麥克風，之後喊 HABI 的名字牠就會過來">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg>
+        </button>
+      </div>
+
+      <div class="backdrop" id="sheetBackdrop"></div>
+
+      <div class="subpanel" id="panelTrain" role="dialog" aria-label="訓練技能">
+        <div class="sheet-head"><h3>訓練<span class="pet-name">HABI</span>的技能</h3><button class="sheet-close" data-close aria-label="關閉">✕</button></div>
+        <p class="voice-hint">點下面的技能牠就會做；也可以<b>聲控</b>：點右下角麥克風開啟一次，之後直接對手機說<b>「坐下」</b>、<b>「握手」</b>、<b>「換手」</b>、<b>「轉圈」</b>、<b>「過來」</b>或<b>「裝死」</b>，牠聽到了就會照做，不用再按按鈕。說得不用很準，聽錯一個音、或只說「坐」「轉」「換」一個字，牠也聽得懂。</p>
+        <div class="skill-grid">
+          <button class="skill" data-skill="sit"><svg viewBox="0 0 24 24"><use href="#i-paw"/></svg><span style="flex:1"><b>坐下</b><span>大長腿收好，坐得端端正正</span></span><span class="say-it">說「坐下」</span></button>
+          <button class="skill" data-skill="handshake"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><span style="flex:1"><b>握手</b><span>抬起前爪，跟你握握手</span></span><span class="say-it">說「握手」</span></button>
+          <button class="skill" data-skill="switch"><svg viewBox="0 0 24 24"><use href="#i-paw"/></svg><span style="flex:1"><b>換手</b><span>左爪握完，再換右爪</span></span><span class="say-it">說「換手」</span></button>
+          <button class="skill" data-skill="spin"><svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg><span style="flex:1"><b>轉圈</b><span>原地轉一個完整的圈</span></span><span class="say-it">說「轉圈」</span></button>
+          <button class="skill" data-skill="come"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><span style="flex:1"><b>過來</b><span>豎起大耳朵，跑到你面前</span></span><span class="say-it">說「過來」</span></button>
+          <button class="skill" data-skill="dead"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg><span style="flex:1"><b>裝死</b><span>倒地四腳朝天，再偷睜一隻眼</span></span><span class="say-it">說「裝死」</span></button>
+        </div>
+      </div>
+
+      <div class="subpanel" id="panelChat" role="dialog" aria-label="聊天">
+        <div class="sheet-head"><h3>對<span class="pet-name">HABI</span>說句話</h3><button class="sheet-close" data-close aria-label="關閉">✕</button></div>
+        <div class="chat-row">
+          <input id="chatInput" maxlength="60" placeholder="比如：你好呀，今天開心嗎？" aria-label="對藪貓說話" />
+          <button class="btn" id="chatSend">傳送</button>
+        </div>
+        <div class="quick-chats">
+          <button data-say="你好呀">你好呀</button>
+          <button data-say="你餓不餓？">你餓不餓？</button>
+          <button data-say="你最喜歡什麼？">你最喜歡什麼？</button>
+          <button data-say="我愛你">我愛你</button>
+          <button data-say="晚安">晚安</button>
+        </div>
+      </div>
+
+
+
+      <section class="sheet gift" id="sheetGift" role="dialog" aria-label="送給朋友">
+        <div class="sheet-head"><h2>做一隻送朋友 · 寵物模板</h2><button class="sheet-close" data-close aria-label="關閉">✕</button></div>
+        <p class="lead">把這隻藪貓訂製好——名字，再寫一句問候——然後生成<strong>寵物碼</strong>發給朋友。朋友開啟這個頁面，把寵物碼貼到下面匯入，就能領養到你訂製的那一隻，接著自己養。也可以下載一張寵物卡圖片發過去。</p>
+        <p class="gift-status" id="giftStatus" role="status" aria-live="polite"></p>
+        <div class="field">
+          <label for="giftName">寵物名字</label>
+          <input id="giftName" value="HABI" maxlength="8" />
+        </div>
+        <div class="field">
+          <label for="giftGreet">給朋友的問候（牠見到朋友時說的話）</label>
+          <textarea id="giftGreet" rows="2" maxlength="60">喵嗚！我是朋友送你的藪貓，以後請多關照，記得餵我雞腿！</textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="makeCodeBtn">生成寵物碼</button>
+          <button class="btn teal" id="downloadCardBtn">下載寵物卡圖片</button>
+        </div>
+        <div class="field" style="margin-top:16px">
+          <label>寵物碼（複製後發給朋友）</label>
+          <div class="code-box" id="codeBox">點「生成寵物碼」，這裡會出現一串代碼。</div>
+          <div class="btn-row">
+            <button class="btn ghost" id="copyCodeBtn">複製寵物碼</button>
+            <button class="btn ghost" id="copyInviteBtn">複製邀請話術</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="importInput">收到朋友的寵物碼？貼到這裡領養</label>
+          <textarea id="importInput" rows="2" placeholder="把 SERVAL- 開頭的寵物碼貼進來"></textarea>
+          <div class="btn-row">
+            <button class="btn" id="importBtn">匯入並領養</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="widget" aria-label="藪貓小工具">
+      <svg class="w-face" viewBox="0 0 420 300" aria-hidden="true">
+        <ellipse cx="138" cy="60" rx="31" ry="70" transform="rotate(-13 138 60)" fill="#a96f2c"/>
+        <ellipse cx="134" cy="36" rx="27" ry="40" transform="rotate(-13 134 36)" fill="#4a2e16"/>
+        <ellipse cx="136" cy="44" rx="9" ry="17" transform="rotate(-13 136 44)" fill="#f7e8cf"/>
+        <ellipse cx="282" cy="60" rx="31" ry="70" transform="rotate(13 282 60)" fill="#a96f2c"/>
+        <ellipse cx="286" cy="36" rx="27" ry="40" transform="rotate(13 286 36)" fill="#4a2e16"/>
+        <ellipse cx="284" cy="44" rx="9" ry="17" transform="rotate(13 284 44)" fill="#f7e8cf"/>
+        <ellipse cx="210" cy="178" rx="84" ry="74" fill="#d99a4a"/>
+        <ellipse cx="210" cy="216" rx="44" ry="32" fill="#f7e8cf"/>
+        <ellipse cx="176" cy="174" rx="13" ry="15" fill="#d98a2b" stroke="#3a2410" stroke-width="2.4"/>
+        <ellipse cx="176" cy="174" rx="5" ry="10.5" fill="#140d06"/><circle cx="180" cy="167" r="3.4" fill="#fff"/>
+        <ellipse cx="244" cy="174" rx="13" ry="15" fill="#d98a2b" stroke="#3a2410" stroke-width="2.4"/>
+        <ellipse cx="244" cy="174" rx="5" ry="10.5" fill="#140d06"/><circle cx="248" cy="167" r="3.4" fill="#fff"/>
+        <path d="M196 206 Q210 200 224 206 Q221 219 210 221 Q199 219 196 206 Z" fill="#7c3f36"/>
+        <path d="M210 221 v6 M210 227 q-10 9-21 3 M210 227 q10 9 21 3" fill="none" stroke="#4a2c1c" stroke-width="4" stroke-linecap="round"/>
+        <path d="M164 252 q46 24 92 0 l-3 20 q-43 18-86 0z" fill="#5a2a20"/>
+        <circle cx="210" cy="282" r="13" fill="#e8b34b" stroke="#a8742c" stroke-width="2.5"/>
+      </svg>
+      <div>
+        <div class="w-name"><span class="pet-name">HABI</span> 在白天草原等你</div>
+        <div class="w-line">牠會自己活動，也等你來摸摸牠、餵牠雞腿、陪牠玩球。</div>
+        <div class="w-pills">
+          <span class="w-pill">心情 80</span><span class="w-pill">飽食 72</span><span class="w-pill">精力 85</span>
+        </div>
+      </div>
+    </section>
+
+
+    <script>
+    (function(){
+      "use strict";
+      var $ = function(id){ return document.getElementById(id); };
+      var clamp = function(v){ return Math.max(0, Math.min(100, Math.round(v))); };
+      var pick = function(arr){ return arr[Math.floor(Math.random()*arr.length)]; };
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      var SKILLS = {
+        sit:{clip:"sit", name:"坐下",
+             line:"坐下！好，我坐好了，大長腿收得整整齊齊，端正嗎？"},
+        handshake:{clip:"handshake", name:"握手",
+             line:"握手！爪子給你，合作愉快，以後多多指教。"},
+        switch:{clip:"switch", name:"換手",
+             line:"換手！這隻握完，換另一隻爪子給你，兩隻都握到啦。"},
+        spin:{clip:"spin", name:"轉圈",
+             line:"轉圈！看我轉一個完整的圈，帥不帥？"},
+        come:{clip:"come", name:"過來",
+             line:"過來！聽到了，這就跑到你面前。"},
+        dead:{clip:"dead", name:"裝死",
+             line:"裝死！我倒下了……四腳朝天，不要吵我哦。",
+             endLine:"嘿嘿，偷睜一隻眼看你——我裝得像不像？"}
+      };
+      var LEVEL_TITLES = ["草原幼崽","好奇寶寶","草叢探險家","跳高小能手","撲鳥高手","草原獵手","耳朵最靈的貓","草原之王"];
+      /* Every clip was regenerated directly from the same base image of
+         HABI as a full-frame savanna video: sharp sky, distant hills and
+         grassland fill the whole frame from the left edge to the right
+         edge, with no blurred side bands, no seam and no rectangle, and
+         HABI complete from ears to feet. Segment times below match the
+         actions in those regenerated clips. */
+      var CLIPS = {
+        idle:      {src:"asset-b5adf735578f.mp4",      start:0,   end:3.0},
+        come:      {src:"asset-39bad6f03b21.mp4",      start:0.4, end:9.3},
+        switch:    {src:"asset-fbb3f0906125.mp4",    start:0.3, end:9.2},
+        dead:      {src:"asset-8398a325bc5c.mp4",      start:0.3, end:9.7},
+        walk:      {src:"asset-b5adf735578f.mp4",      start:3.0, end:7.6},
+        pet:       {src:"asset-b6313a892ec8.mp4",       start:0,   end:9.8},
+        feed:      {src:"asset-9752135cdd3a.mp4",      start:0,   end:9.8},
+        butterfly: {src:"asset-22d32afca27b.mp4", start:1.0, end:5.7},
+        toy:       {src:"asset-831eed1b1360.mp4",       start:6.1, end:9.9},
+        sit:       {src:"asset-b4c36b97260f.mp4",     start:0,   end:2.2},
+        handshake: {src:"asset-b4c36b97260f.mp4",     start:1.8, end:5.9},
+        spin:      {src:"asset-f89ba0d6b85a.mp4",      start:6.0, end:9.8},
+        sleep:     {src:"asset-e5ed3b5cc706.mp4",     start:0,   end:9.8}
+      };
+      /* 沒人互動時，牠自己輪流做的活動（全部是影片片段） */
+      var IDLE_SEQ = [
+        {clip:"idle", start:0, end:3.0,
+         line:"耳朵轉了轉……草叢裡好像有小蟲子，我自己先巡邏一圈。"},
+        {clip:"idle", start:2.8, end:6.4,
+         line:"沒人陪我，我就自己看看草原，聞聞草的味道。"},
+        {clip:"sit", start:0.7, end:2.1,
+         line:"坐一會兒曬太陽，看藍天白雲，尾巴尖尖在動，這是我心情好的標誌。"},
+        {clip:"idle", start:6.8, end:9.7,
+         line:"大耳朵豎好，聽聽遠處有沒有小鳥。"}
+      ];
+
+      var S;
+      function freshState(){
+        return {
+          name:"HABI", greet:"喵嗚！我是朋友送你的藪貓，以後請多關照，記得餵我雞腿！",
+          full:72, mood:80, energy:85,
+          coins:60, level:1, exp:0, sleeping:false
+        };
+      }
+      S = freshState();
+
+      var stage=$("stage"), speechEl=$("speech");
+
+      /* ---------- sound (UI pops; the videos carry their own sound) ---------- */
+      var audioCtx=null, soundOn=true;
+      function ensureAudio(){
+        if(!soundOn) return null;
+        try{
+          if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+          if(audioCtx.state==="suspended") audioCtx.resume();
+          return audioCtx;
+        }catch(e){ return null; }
+      }
+      function pop(){
+        var ctx=ensureAudio(); if(!ctx) return;
+        var t=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain();
+        o.type="sine"; o.frequency.setValueAtTime(520,t);
+        o.frequency.exponentialRampToValueAtTime(940,t+0.09);
+        g.gain.setValueAtTime(0.10,t);
+        g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.16);
+      }
+      $("soundBtn").addEventListener("click",function(){
+        soundOn=!soundOn;
+        this.textContent = soundOn ? "聲音：開" : "聲音：關";
+        this.setAttribute("aria-pressed", String(soundOn));
+        var v=vids[activeIdx];
+        if(v) v.muted = !(soundOn && current && current.sound);
+        if(soundOn) pop();
+      });
+
+      /* ---------- helpers ---------- */
+      /* HABI's line shows for two seconds, then fades out in place
+         (the row keeps its height, so nothing below it jumps) */
+      var speechTimer=null;
+      function say(text){
+        speechEl.textContent=text;
+        speechEl.classList.add("on");
+        speechEl.classList.remove("pop"); void speechEl.offsetWidth; speechEl.classList.add("pop");
+        clearTimeout(speechTimer);
+        speechTimer=setTimeout(function(){ speechEl.classList.remove("on"); },2000);
+      }
+      /* No orange status bar: short notices reuse HABI's frameless
+         line; while the gift sheet is open they show as plain text
+         inside it, since the line is covered by the sheet. */
+      function toast(text){
+        var gift=$("sheetGift");
+        if(gift && gift.classList.contains("on")){
+          $("giftStatus").textContent=text;
+        }else{
+          say(text);
+        }
+      }
+      function particles(text, color, n){
+        for(var i=0;i<(n||5);i++){
+          (function(i){
+            setTimeout(function(){
+              var p=document.createElement("span");
+              p.className="particle"; p.textContent=text;
+              p.style.color=color; p.style.fontSize=(17+Math.random()*13)+"px";
+              p.style.left=(34+Math.random()*32)+"%";
+              p.style.top=(38+Math.random()*22)+"%";
+              stage.appendChild(p);
+              setTimeout(function(){ p.remove(); },1600);
+            }, i*110);
+          })(i);
+        }
+      }
+      function expNeed(){ return 40 + S.level*20; }
+      function gainExp(n){
+        S.exp+=n;
+        while(S.exp>=expNeed()){
+          S.exp-=expNeed(); S.level++;
+          S.coins+=30;
+          particles("★","#f2b544",8);
+        }
+      }
+
+      /* ---------- video engine: two stacked <video>, crossfade ---------- */
+      var vids=[$("vidA"), $("vidB")];
+      var activeIdx=0, current=null, playToken=0, mode="idle", idleIdx=0, clipTimer=null;
+      var game={on:false, score:0, lastTap:0, startedAt:0, timer:null};
+
+      var playingTimer=null;
+      function markPlaying(btnId){
+        document.querySelectorAll(".act").forEach(function(b){ b.classList.remove("playing"); });
+        clearTimeout(playingTimer);
+        if(btnId && $(btnId)){
+          $(btnId).classList.add("playing");
+          /* orange highlight only flashes, it does not stay for the clip */
+          playingTimer=setTimeout(function(){
+            document.querySelectorAll(".act").forEach(function(b){ b.classList.remove("playing"); });
+          },1200);
+        }
+      }
+      function playClip(name, opts){
+        opts=opts||{};
+        var token=++playToken;
+        clearTimeout(clipTimer); clipTimer=null;
+        mode=opts.mode||"action";
+        var def=CLIPS[name]||{};
+        current={name:name, start:(opts.start!=null?opts.start:(def.start||0)),
+                 end:(opts.end!=null?opts.end:(def.end!=null?def.end:null)),
+                 loopTo:(opts.loopTo!=null?opts.loopTo:null), sound:!!opts.sound,
+                 onEnd:opts.onEnd||null, onStart:opts.onStart||null,
+                 startedAt:0, armed:false, token:token, btn:opts.btn||null};
+        markPlaying(opts.btn);
+        var next=vids[1-activeIdx], prev=vids[activeIdx];
+        var src=def.src;
+        var swapped=false;
+        function startPlayback(){
+          if(token!==playToken) return;
+          try{ next.currentTime=current.start; }catch(e){}
+          next.muted=!(current.sound && soundOn);
+          next.volume=0.85;
+          var p=next.play();
+          if(p && p.catch) p.catch(function(){
+            next.muted=true;
+            var p2=next.play(); if(p2 && p2.catch) p2.catch(function(){});
+          });
+          if(!swapped){
+            swapped=true;
+            next.classList.add("on");
+            prev.classList.remove("on");
+            activeIdx=1-activeIdx;
+            current.startedAt=Date.now();
+            setTimeout(function(){ if(token===playToken) prev.pause(); }, 550);
+            if(current.onStart){ var os=current.onStart; current.onStart=null; os(); }
+            /* end the segment on a timer as well as on timeupdate:
+               some browsers throttle timeupdate, and a reused <video>
+               can report a stale playhead while seeking */
+            if(current.end!=null) scheduleClipTimer(token, current.end-current.start);
+          }
+        }
+        if(next.getAttribute("src")===src && next.readyState>=2){
+          startPlayback();
+        }else{
+          next.setAttribute("src", src);
+          next.load();
+          var onReady=function(){
+            next.removeEventListener("canplay", onReady);
+            startPlayback();
+          };
+          next.addEventListener("canplay", onReady);
+          /* if the clip stalls, still try after a beat so the UI never sticks */
+          setTimeout(function(){ if(token===playToken && !swapped && next.readyState>=1) startPlayback(); }, 2500);
+        }
+      }
+      /* A reused <video> reports its old position until the seek to the
+         segment start lands, which can look like "already past the end".
+         Only trust end checks once the playhead has been seen inside
+         the segment. */
+      function clipArmed(v){
+        if(current.armed) return true;
+        var limit = current.end!=null ? current.end-0.05
+                                      : ((v.duration||999)-0.3);
+        if(v.currentTime < limit){ current.armed=true; return true; }
+        return false;
+      }
+      function scheduleClipTimer(token, secs){
+        clearTimeout(clipTimer);
+        clipTimer=setTimeout(function(){
+          if(token!==playToken || !current) return;
+          handleClipEnd(vids[activeIdx]);
+        }, Math.max(300, secs*1000+150));
+      }
+      function handleClipEnd(v){
+        if(!current || v!==vids[activeIdx]) return;
+        if(current.loopTo!=null){
+          current.startedAt=Date.now();
+          try{ v.currentTime=current.loopTo; }catch(e){}
+          var p=v.play(); if(p && p.catch) p.catch(function(){});
+          if(current.end!=null) scheduleClipTimer(current.token, current.end-current.loopTo);
+          return;
+        }
+        var cb=current.onEnd;
+        clearTimeout(clipTimer); clipTimer=null;
+        current=null;
+        markPlaying(null);
+        if(cb) cb();
+        else goIdle(true);
+      }
+      vids.forEach(function(v){
+        v.addEventListener("timeupdate", function(){
+          if(!current || !current.startedAt || v!==vids[activeIdx]) return;
+          /* a reused <video> can report its old position while seeking;
+             ignore end checks for the first beat after a clip starts */
+          if(current.startedAt && Date.now()-current.startedAt<700) return;
+          if(!clipArmed(v)) return;
+          if(game.on) updateGameChip(v);
+          if(current.end!=null && v.currentTime>=current.end) handleClipEnd(v);
+        });
+        v.addEventListener("ended", function(){
+          if(!current || !current.startedAt || v!==vids[activeIdx]) return;
+          if(!current.armed || (current.startedAt && Date.now()-current.startedAt<700)){
+            try{ v.currentTime=current.start; }catch(e){}
+            var p=v.play(); if(p && p.catch) p.catch(function(){});
+            return;
+          }
+          handleClipEnd(v);
+        });
+      });
+      document.addEventListener("visibilitychange", function(){
+        var v=vids[activeIdx];
+        if(document.hidden){ v.pause(); }
+        else if(!reducedMotion){ var p=v.play(); if(p && p.catch) p.catch(function(){}); }
+      });
+
+      /* ---------- idle: it amuses itself on video ---------- */
+      function goIdle(keepSpeech){
+        if(S.sleeping) return;
+        var seg=IDLE_SEQ[idleIdx % IDLE_SEQ.length];
+        idleIdx++;
+        if(!keepSpeech){
+          if(S.full<28) say("肚子咕咕叫了……想吃雞腿。");
+          else if(S.energy<24) say("眼皮好重……想睡覺了。");
+          else say(seg.line);
+        }
+        if(reducedMotion){
+          mode="idle"; markPlaying(null);
+          return;
+        }
+        playClip(seg.clip, {mode:"idle", start:seg.start, end:seg.end,
+          onEnd:function(){ goIdle(false); }});
+      }
+
+      /* ---------- render ---------- */
+      function renderBar(key){
+        var v=S[key];
+        $("bar-"+key).style.width=v+"%";
+        $("bar-"+key).className = v<30 ? "low" : (v<55 ? "mid" : "");
+        $("val-"+key).textContent=v;
+      }
+      function fitNameInput(){
+        var input=$("petNameInput");
+        var w=6;
+        for(var i=0;i<input.value.length;i++){
+          w += input.value.charCodeAt(i)<128 ? 13.5 : 21;
+        }
+        input.style.width=Math.min(150, Math.max(48, w))+"px";
+      }
+      function render(){
+        ["full","mood","energy"].forEach(renderBar);
+        $("coinNum").textContent=S.coins;
+        $("levelNum").textContent=S.level;
+        $("levelTitle").textContent=LEVEL_TITLES[Math.min(S.level-1, LEVEL_TITLES.length-1)];
+        $("bar-exp").style.width=Math.round(S.exp/expNeed()*100)+"%";
+        $("expText").textContent=S.exp+" / "+expNeed();
+        document.querySelectorAll(".pet-name").forEach(function(el){ el.textContent=S.name; });
+        $("sleepLabel").textContent=S.sleeping ? "叫醒牠" : "睡覺";
+        fitNameInput();
+      }
+      /* ---------- bottom drawer: tap to expand, tucks away after a pick ---------- */
+      var drawer=$("drawer"), drawerHandle=$("drawerHandle");
+      function setDrawer(open){
+        drawer.classList.toggle("open", open);
+        document.querySelector(".wrap").classList.toggle("drawer-open", open);
+        drawerHandle.setAttribute("aria-expanded", String(open));
+        $("drawerHandleLabel").textContent = open ? "收起" : "陪牠玩";
+      }
+      drawerHandle.addEventListener("click",function(){
+        setDrawer(!drawer.classList.contains("open"));
+        pop();
+      });
+      document.querySelectorAll(".act").forEach(function(btn){
+        btn.addEventListener("click",function(){ setDrawer(false); });
+      });
+
+      /* ---------- panels & sheets ---------- */
+      var panelBtns=document.querySelectorAll("[data-panel]");
+      var sheetBtns=document.querySelectorAll("[data-sheet]");
+      var backdrop=$("sheetBackdrop");
+      function closeSheets(){
+        document.querySelectorAll(".subpanel,.sheet").forEach(function(p){ p.classList.remove("on"); });
+        panelBtns.forEach(function(b){ b.classList.remove("active"); b.setAttribute("aria-expanded","false"); });
+        backdrop.classList.remove("on");
+      }
+      function openSheet(el, btn){
+        var wasOn=el.classList.contains("on");
+        closeSheets();
+        if(!wasOn){
+          el.classList.add("on");
+          backdrop.classList.add("on");
+          if(btn){ btn.classList.add("active"); btn.setAttribute("aria-expanded","true"); }
+        }
+        pop();
+      }
+      panelBtns.forEach(function(btn){
+        btn.addEventListener("click",function(){
+          if(game.on){ toast("先陪牠撲完蝴蝶吧"); return; }
+          if(S.sleeping){ say("呼……呼……（"+S.name+"睡得正香，先點「叫醒牠」吧）"); return; }
+          openSheet($(btn.dataset.panel), btn);
+        });
+      });
+      sheetBtns.forEach(function(btn){
+        btn.addEventListener("click",function(){ openSheet($(btn.dataset.sheet)); });
+      });
+      document.querySelectorAll("[data-close]").forEach(function(btn){
+        btn.addEventListener("click",function(){ closeSheets(); pop(); });
+      });
+      backdrop.addEventListener("click",closeSheets);
+      document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeSheets(); });
+
+      /* ---------- actions: every interaction is a video ---------- */
+      function guard(){
+        if(game.on){ toast("先陪牠撲完蝴蝶吧"); return true; }
+        if(S.sleeping){
+          say("呼……呼……（"+S.name+"睡得正香，先點「叫醒牠」吧）");
+          return true;
+        }
+        return false;
+      }
+      var petLines=[
+        "呼嚕呼嚕……再摸摸耳朵後面嘛。",
+        "喵嗚！你的手好暖和。",
+        "嘿嘿，大耳朵被摸到會抖哦。",
+        "最喜歡你了，再摸一下下。",
+        "呼嚕——這是我開心的聲音。"
+      ];
+      function pet(){
+        if(guard()) return;
+        S.mood=clamp(S.mood+5);
+        gainExp(3);
+        particles("♥","#e86a92",6);
+        say(pick(petLines));
+        playClip("pet", {mode:"action", sound:true, btn:"actPet",
+          onEnd:function(){ goIdle(true); }});
+        render();
+      }
+      stage.addEventListener("click", function(e){
+        if(game.on){ pounceTap(e); return; }
+        pet();
+      });
+      stage.addEventListener("keydown",function(e){
+        if(e.key==="Enter"||e.key===" "){
+          e.preventDefault();
+          if(game.on) pounceTap(null); else pet();
+        }
+      });
+      $("actPet").addEventListener("click",pet);
+
+      function feedChicken(){
+        if(guard()) return;
+        if(S.full>=97){ say("肚子圓滾滾啦，雞腿也吃不下了……嗝。"); return; }
+        S.full=clamp(S.full+34);
+        S.mood=clamp(S.mood+8);
+        S.energy=clamp(S.energy+6);
+        gainExp(5);
+        particles("♥","#e8a33d",4);
+        say(pick([
+          "雞腿！啊嗚啊嗚，太好吃了！",
+          "嚼嚼嚼……雞腿就是我的心頭好。",
+          "吃飽啦，耳朵都有力氣豎起來了！"
+        ]));
+        playClip("feed", {mode:"action", sound:true, btn:"actFeed",
+          onEnd:function(){ goIdle(true); }});
+        render();
+      }
+      $("actFeed").addEventListener("click",feedChicken);
+
+      /* ---------- toy: chase and pounce on the red ball ---------- */
+      function playToy(){
+        if(guard()) return;
+        if(S.energy<8){ say("腿軟軟的……讓我先睡一覺，再陪你玩球吧。"); return; }
+        S.energy=clamp(S.energy-8);
+        S.mood=clamp(S.mood+12);
+        S.full=clamp(S.full-4);
+        gainExp(7);
+        particles("✦","#e23b3b",6);
+        say(pick([
+          "球！紅球來啦，看我撲住它！",
+          "耳朵聽見球滾過來了——撲！",
+          "拍走它，再追上去，大長腿就是快！"
+        ]));
+        playClip("toy", {mode:"action", sound:true, btn:"actToy",
+          onEnd:function(){ goIdle(true); }});
+        render();
+      }
+      $("actToy").addEventListener("click",playToy);
+
+      /* ---------- training: tap a skill, or just say it out loud ---------- */
+      function train(skillId, byVoice){
+        var skill=SKILLS[skillId];
+        if(!skill) return;
+        if(skillId==="come"){ closeSheets(); comeHere(); return; }
+        if(game.on){ toast("先陪牠撲完蝴蝶吧"); return; }
+        if(S.sleeping){
+          if(!byVoice){ say("呼……呼……（"+S.name+"睡得正香，先點「叫醒牠」吧）"); return; }
+          S.sleeping=false;
+          $("zzz").classList.remove("on");
+        }
+        S.mood=clamp(S.mood+7);
+        S.energy=clamp(S.energy-3);
+        gainExp(6);
+        closeSheets();
+        particles("★","#f2b544",6);
+        say(skill.line);
+        playClip(skill.clip, {mode:"action", sound:true, btn:"actTrain",
+          onEnd:function(){ if(skill.endLine) say(skill.endLine); goIdle(true); }});
+        render();
+      }
+      document.querySelectorAll("[data-skill]").forEach(function(b){
+        b.addEventListener("click",function(){ train(b.dataset.skill,false); });
+      });
+
+      function wakeUp(auto){
+        S.sleeping=false;
+        $("zzz").classList.remove("on");
+        say(auto ? "睡飽啦！精力全滿，陪我玩吧！" :
+          pick(["喵嗚——睡飽啦！精力滿滿！","伸個懶腰……今天玩什麼？","醒啦醒啦，我的大耳朵又上線了。"]));
+        playClip("idle", {mode:"action", start:0, end:3.2, sound:true,
+          onEnd:function(){ goIdle(true); }});
+        render();
+      }
+      function toggleSleep(){
+        if(game.on){ toast("先陪牠撲完蝴蝶吧"); return; }
+        if(!S.sleeping){
+          S.sleeping=true;
+          $("zzz").classList.add("on");
+          say("睏了……夢裡有大草原和好多蝴蝶。呼……");
+          playClip("sleep", {mode:"sleep", loopTo:5.2, sound:true, btn:"actSleep"});
+          render();
+        }else{
+          wakeUp(false);
+        }
+      }
+      $("actSleep").addEventListener("click",toggleSleep);
+
+      var walkEvents=[
+        {text:"在草叢裡發現了一窩小鳥蛋，遠遠看了一眼就走開啦。", mood:10, coins:0, exp:6},
+        {text:"耳朵一動，撲到了一隻大蚱蜢！得意地叼回來給你看。", mood:12, coins:5, exp:8},
+        {text:"追著自己的影子跑了三圈，累並快樂著。", mood:9, coins:0, exp:5},
+        {text:"在金合歡樹下撿到一枚亮晶晶的金幣！", mood:8, coins:18, exp:6},
+        {text:"遇見一隻小刺蝟，互相看了半天，交了個朋友。", mood:14, coins:0, exp:8},
+        {text:"一躍跳過小溪，濺了一身水花，涼快！", mood:10, coins:0, exp:6},
+        {text:"在草地上打了個滾，沾了一身草籽。", mood:11, coins:0, exp:5}
+      ];
+      function goWalk(){
+        if(guard()) return;
+        if(S.energy<12){ say("腿軟軟的……讓我先睡一覺再去散步吧。"); return; }
+        var ev=pick(walkEvents);
+        S.energy=clamp(S.energy-12);
+        S.mood=clamp(S.mood+ev.mood);
+        S.full=clamp(S.full-6);
+        S.coins+=ev.coins;
+        gainExp(ev.exp);
+        particles("✦","#9fd48a",6);
+        say(ev.text);
+        playClip("walk", {mode:"action", sound:true, btn:"actWalk",
+          onEnd:function(){ goIdle(true); }});
+        render();
+      }
+      $("actWalk").addEventListener("click",goWalk);
+
+      /* ---------- butterfly: video only, tap the screen to help it pounce ---------- */
+      var chip=$("gameChip");
+      function updateGameChip(v){
+        var elapsed = game.startedAt ? (Date.now()-game.startedAt)/1000
+                                     : (v?v.currentTime:0);
+        var left=Math.max(0, Math.ceil(4.7-elapsed));
+        chip.textContent="撲到 "+game.score+" · "+left+" 秒";
+      }
+      function pounceTap(e){
+        var now=Date.now();
+        if(now-game.lastTap<400) return;
+        game.lastTap=now;
+        game.score++;
+        pop();
+        var x=50, y=42;
+        if(e && e.clientX!=null){
+          var r=stage.getBoundingClientRect();
+          x=(e.clientX-r.left)/r.width*100;
+          y=(e.clientY-r.top)/r.height*100;
+        }
+        var p=document.createElement("span");
+        p.className="particle"; p.textContent="✦";
+        p.style.color="#e86a92"; p.style.fontSize="26px";
+        p.style.left=x+"%"; p.style.top=y+"%";
+        stage.appendChild(p);
+        setTimeout(function(){ p.remove(); },1600);
+        updateGameChip(vids[activeIdx]);
+      }
+      function endGame(){
+        game.on=false;
+        clearInterval(game.timer); game.timer=null;
+        chip.classList.remove("on");
+        var coins=game.score*2, exp=game.score*3;
+        S.coins+=coins;
+        S.mood=clamp(S.mood+10);
+        gainExp(Math.max(exp,3));
+        particles("★","#b388e8",7);
+        say(game.score>=6 ? "哇！你幫我撲了 "+game.score+" 下，我是草原跳高冠軍！" :
+            game.score>=3 ? "撲了 "+game.score+" 下！蝴蝶飛得好快呀。" :
+            "只撲了 "+game.score+" 下……下次耳朵豎高一點再來！");
+        render();
+        goIdle(true);
+      }
+      function startButterfly(){
+        if(game.on) return;
+        if(guard()) return;
+        if(S.energy<10){ say("沒力氣跳啦，先吃點東西或睡一覺吧。"); return; }
+        S.energy=clamp(S.energy-10);
+        game.on=true; game.score=0; game.lastTap=0; game.startedAt=Date.now();
+        chip.classList.add("on");
+        updateGameChip(null);
+        clearInterval(game.timer);
+        game.timer=setInterval(function(){ updateGameChip(null); }, 500);
+        say("蝴蝶來啦！我跳起來撲，你點畫面幫我撲！");
+        playClip("butterfly", {mode:"game",
+          sound:true, btn:"actGame", onEnd:endGame});
+        render();
+      }
+      $("actGame").addEventListener("click",startButterfly);
+
+      /* ---------- chat: it looks at you and answers on video ---------- */
+      function reply(text){
+        var t=text.toLowerCase();
+        if(/你好|嗨|hello|hi/.test(t)) return "喵嗚，你好呀！今天也要陪我玩哦。";
+        if(/餓|饿|吃|魚|鱼/.test(t)) return S.full<45 ? "餓扁啦……雞腿、雞腿！" : "肚子還飽飽的，不過雞腿永遠吃得下。";
+        if(/喜歡|喜欢|愛|爱/.test(t)) return "我也最喜歡你了！呼嚕呼嚕……";
+        if(/名字|叫什麼|叫什么/.test(t)) return "我叫"+S.name+"，是一隻藪貓，耳朵超大、腿超長！";
+        if(/睡|晚安|困/.test(t)) return "晚安……記得點「睡覺」讓我真的睡哦。";
+        if(/玩|蝴蝶|球|遊戲|游戏/.test(t)) return "玩球或者撲蝴蝶都可以！展開下面按鈕點下去，我就會撲給你看。";
+        if(/耳朵/.test(t)) return "我的耳朵能聽見草叢裡老鼠的心跳，厲害吧？";
+        if(/再見|再见|拜拜/.test(t)) return "拜拜……要早點回來陪我哦，喵。";
+        if(/開心|开心|高興|高兴/.test(t)) return S.mood>=60 ? "超級開心！尾巴都搖起來了。" : "有點小失落，摸摸我就會好啦。";
+        if(/坐下|握手|換手|换手|轉圈|转圈|裝死|装死|過來|过来|訓練|训练|技能/.test(t)) return "我會坐下、握手、換手、轉圈、過來和裝死！開啟右下角麥克風，直接說出來我就照做。";
+        return pick([
+          "喵嗚？（歪頭，耳朵轉了轉）",
+          "嗯嗯，我在聽，大耳朵都豎起來了。",
+          "喵——你說得對！",
+          "呼嚕呼嚕，聽你說話就很開心。",
+          "（用頭蹭了蹭你）再多說一點嘛。"
+        ]);
+      }
+      function sendChat(text){
+        text=(text||"").trim();
+        if(!text) return;
+        if(guard()) return;
+        S.mood=clamp(S.mood+4);
+        gainExp(3);
+        closeSheets();
+        say(reply(text));
+        playClip("idle", {mode:"action", start:0, end:3.2, sound:true,
+          onEnd:function(){ goIdle(true); }});
+        render();
+      }
+      $("chatSend").addEventListener("click",function(){
+        sendChat($("chatInput").value);
+        $("chatInput").value="";
+      });
+      $("chatInput").addEventListener("keydown",function(e){
+        if(e.key==="Enter"){ sendChat(this.value); this.value=""; }
+      });
+      document.querySelectorAll(".quick-chats button").forEach(function(b){
+        b.addEventListener("click",function(){ sendChat(b.dataset.say); });
+      });
+
+      /* ---------- rename ---------- */
+      function setName(name, silent){
+        name=(name||"").trim().slice(0,8) || "HABI";
+        S.name=name;
+        $("petNameInput").value=name;
+        $("giftName").value=name;
+        render();
+        if(typeof updateMicLabel==="function") updateMicLabel();
+        if(!silent) say("我叫"+name+"！記住啦，喵嗚。");
+      }
+      $("petNameInput").addEventListener("input", fitNameInput);
+      $("petNameInput").addEventListener("change",function(){
+        setName(this.value);
+        if(!S.sleeping && !game.on){
+          playClip("idle", {mode:"action", start:0, end:3.2, sound:true,
+            onEnd:function(){ goIdle(true); }});
+        }
+      });
+      $("petNameInput").addEventListener("keydown",function(e){
+        if(e.key==="Enter") this.blur();
+      });
+      $("giftName").addEventListener("change",function(){ setName(this.value); });
+
+      /* ---------- gift template: pet code ---------- */
+      function makeCode(){
+        S.greet=$("giftGreet").value.trim().slice(0,60) || S.greet;
+        var data={v:2,n:S.name,g:S.greet,lv:S.level};
+        var code="SERVAL-"+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+        $("codeBox").textContent=code;
+        return code;
+      }
+      $("makeCodeBtn").addEventListener("click",function(){
+        makeCode(); pop();
+        toast("寵物碼生成好啦，複製發給朋友吧");
+        say("把我打包好啦！朋友匯入寵物碼就能領養我。");
+      });
+      function copyText(text, okMsg){
+        function fallback(){
+          var ta=document.createElement("textarea");
+          ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+          document.body.appendChild(ta); ta.select();
+          try{ document.execCommand("copy"); toast(okMsg); }
+          catch(e){ toast("複製失敗，請長按選取文字手動複製"); }
+          ta.remove();
+        }
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback);
+        }else fallback();
+      }
+      $("copyCodeBtn").addEventListener("click",function(){
+        copyText(makeCode(), "寵物碼已複製，發給朋友吧");
+      });
+      $("copyInviteBtn").addEventListener("click",function(){
+        var code=makeCode();
+        var text="我給你訂製了一隻藪貓電子寵物，叫「"+S.name+"」！開啟藪貓電子寵物頁面，在「收到朋友的寵物碼」那裡貼上這串代碼就能領養牠：\n"+code;
+        copyText(text, "邀請話術已複製");
+      });
+      $("importBtn").addEventListener("click",function(){
+        var raw=$("importInput").value.trim();
+        var m=raw.match(/SERVAL-[A-Za-z0-9+/=]+/);
+        if(!m){ toast("沒找到寵物碼，請貼上 SERVAL- 開頭的代碼"); return; }
+        try{
+          var data=JSON.parse(decodeURIComponent(escape(atob(m[0].slice(7)))));
+          if(!data || typeof data.n!=="string") throw new Error("bad");
+          var keepCoins=S.coins;
+          S=freshState();
+          S.coins=Math.max(keepCoins,60);
+          S.name=data.n.slice(0,8)||"HABI";
+          S.greet=(data.g||"").slice(0,60);
+          if(data.lv>1) S.level=Math.min(data.lv,20);
+          $("zzz").classList.remove("on");
+          setName(S.name,true);
+          $("giftGreet").value=S.greet;
+          particles("♥","#e86a92",9);
+          say(S.greet || ("喵嗚！我是"+S.name+"，以後請多關照！"));
+          closeSheets();
+          playClip("idle", {mode:"action", start:0, end:4.2, sound:true,
+            onEnd:function(){ goIdle(true); }});
+          toast("領養成功！"+S.name+" 來到你家啦");
+        }catch(e){
+          toast("寵物碼讀不出來，檢查一下有沒有複製完整");
+        }
+      });
+
+      /* ---------- download pet card (from the live video frame) ---------- */
+      $("downloadCardBtn").addEventListener("click",function(){
+        S.greet=$("giftGreet").value.trim().slice(0,60) || S.greet;
+        var canvas=document.createElement("canvas");
+        canvas.width=900; canvas.height=1200;
+        var ctx=canvas.getContext("2d");
+        var v=vids[activeIdx];
+        function drawFrame(src, sw, sh){
+          var scale=Math.max(900/sw, 1200/sh);
+          var dw=sw*scale, dh=sh*scale;
+          ctx.drawImage(src, (900-dw)/2, (1200-dh)/2, dw, dh);
+          var grad=ctx.createLinearGradient(0,760,0,1200);
+          grad.addColorStop(0,"rgba(10,6,3,0)");
+          grad.addColorStop(1,"rgba(10,6,3,.82)");
+          ctx.fillStyle=grad; ctx.fillRect(0,760,900,440);
+          ctx.textAlign="center";
+          ctx.fillStyle="#f7e8cf";
+          ctx.shadowColor="rgba(0,0,0,.65)"; ctx.shadowBlur=14;
+          ctx.font="900 88px 'Noto Sans TC',sans-serif";
+          ctx.fillText(S.name,450,1010);
+          ctx.font="700 34px 'Noto Sans TC',sans-serif";
+          ctx.fillText("藪貓電子寵物 · Lv."+S.level+" "+LEVEL_TITLES[Math.min(S.level-1,LEVEL_TITLES.length-1)],450,1072);
+          ctx.font="500 30px 'Noto Sans TC',sans-serif";
+          var greet=S.greet, lines=[], line="";
+          for(var j=0;j<greet.length;j++){
+            line+=greet[j];
+            if(line.length>=17){ lines.push(line); line=""; }
+          }
+          if(line) lines.push(line);
+          lines.slice(0,2).forEach(function(l,idx){ ctx.fillText(l,450,1128+idx*42); });
+          canvas.toBlob(function(blob){
+            if(!blob){ toast("生成圖片失敗，換個瀏覽器試試"); return; }
+            var a=document.createElement("a");
+            a.href=URL.createObjectURL(blob);
+            a.download=S.name+"-藪貓寵物卡.png";
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+            toast("寵物卡圖片下載好啦，發給朋友吧");
+          },"image/png");
+        }
+        try{
+          if(v && v.readyState>=2 && v.videoWidth){
+            drawFrame(v, v.videoWidth, v.videoHeight);
+          }else{
+            var img=new Image();
+            img.onload=function(){ drawFrame(img, img.naturalWidth, img.naturalHeight); };
+            img.onerror=function(){ toast("生成圖片失敗，換個瀏覽器試試"); };
+            img.src="asset-71d0a3ea0342.jpg";
+          }
+        }catch(e){
+          toast("生成圖片失敗，換個瀏覽器試試");
+        }
+      });
+
+      /* ---------- reset ---------- */
+      var resetArmed=false, resetTimer=null;
+      $("resetBtn").addEventListener("click",function(){
+        if(!resetArmed){
+          resetArmed=true;
+          this.textContent="確定重新領養？";
+          var btn=this;
+          resetTimer=setTimeout(function(){ resetArmed=false; btn.textContent="重新領養"; },3200);
+          return;
+        }
+        clearTimeout(resetTimer); resetArmed=false;
+        this.textContent="重新領養";
+        if(game.on){ game.on=false; clearInterval(game.timer); game.timer=null;
+          chip.classList.remove("on"); }
+        S=freshState();
+        idleIdx=0;
+        $("zzz").classList.remove("on");
+        setName(S.name,true);
+        $("giftGreet").value=S.greet;
+        $("codeBox").textContent="點「生成寵物碼」，這裡會出現一串代碼。";
+        particles("♥","#e86a92",7);
+        say("喵嗚！我是新來的藪貓 HABI，點上面的名字給我起個新名字吧！");
+        playClip("idle", {mode:"action", start:0, end:4.2, sound:true,
+          onEnd:function(){ goIdle(true); }});
+      });
+
+      /* ---------- voice: tap the mic once, then just call its name ----------
+         Recognition sessions on phones end on their own all the time
+         (silence, a finished phrase, a network hiccup), so this keeps
+         restarting the session while listening is wanted, shows what
+         was heard, and matches the many ways zh-TW recognition writes
+         down "HABI" and each command. */
+      var micWrap=$("micWrap"), micBtn=$("micBtn"), micLabel=$("micLabel"), heardEl=$("heard");
+      var Recognition=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+      var recog=null, listeningWanted=false, listening=false, recogRestartTimer=null;
+      var lastCallAt=0, lastCommandAt=0, lastCommand="", lastHeardHintAt=0;
+      var lastRecogEventAt=0, heardTimer=null, restartAttempts=0;
+
+      function showHeard(text, holdMs){
+        heardEl.textContent=text;
+        heardEl.classList.add("on");
+        clearTimeout(heardTimer);
+        /* prompt boxes stay up two seconds at most */
+        heardTimer=setTimeout(function(){ heardEl.classList.remove("on"); },
+                              Math.min(holdMs||2000, 2000));
+      }
+      function updateMicLabel(){
+        if(listeningWanted){
+          micLabel.textContent=listening ? "正在聆聽" : "開啟中…";
+          micWrap.classList.add("listening");
+          micBtn.setAttribute("aria-pressed","true");
+          micBtn.setAttribute("aria-label","正在聆聽，喊"+S.name+"牠就會過來，說坐下、握手、換手、轉圈、過來或裝死牠也會照做。點一下關閉麥克風");
+        }else{
+          micLabel.textContent="喊 "+S.name;
+          micWrap.classList.remove("listening");
+          micBtn.setAttribute("aria-pressed","false");
+          micBtn.setAttribute("aria-label","開啟麥克風，之後喊 "+S.name+" 的名字牠就會過來，說坐下、握手、換手、轉圈、過來或裝死牠也會照做");
+        }
+      }
+      function wakeIfSleeping(){
+        if(!S.sleeping) return false;
+        S.sleeping=false;
+        $("zzz").classList.remove("on");
+        return true;
+      }
+      function comeHere(){
+        var now=Date.now();
+        if(now-lastCallAt<3000 || game.on) return;
+        lastCallAt=now;
+        var wasSleeping=wakeIfSleeping();
+        S.mood=clamp(S.mood+6);
+        gainExp(4);
+        particles("♥","#e86a92",6);
+        say(wasSleeping ? "耳朵動了動……聽見你喊我啦，我醒了，這就過來！"
+                        : "聽到了！"+S.name+" 來了，大耳朵都豎起來了！");
+        playClip("come", {mode:"action", sound:true,
+          onEnd:function(){
+            say(pick([
+              "喵嗚，我在這裡！找我玩嗎？",
+              "來啦來啦，大長腿跑得快吧？",
+              "（用頭蹭蹭你）喊我名字，我就來。"
+            ]));
+            goIdle(true);
+          }});
+        render();
+      }
+      function cleanTranscript(transcript){
+        return (transcript||"").toLowerCase().replace(/[\s，。！？、,.!?~～：:；;「」『』"']/g,"");
+      }
+      function heardName(transcript){
+        var t=cleanTranscript(transcript);
+        if(!t) return false;
+        var name=S.name.toLowerCase().replace(/\s/g,"");
+        if(name && t.indexOf(name)>=0) return true;
+        /* fuzzy: recognition writes HABI many ways, and one syllable
+           being off still counts — 哈比/哈皮/哈密/阿比/hobby/happy… */
+        if(name==="habi" &&
+           /h[aeiou]?b[iy]|哈[比逼碧必密皮批祕秘]|阿[比逼]|蝦比|哈比比|hobby|happy|hubby|hebi/.test(t)) return true;
+        /* a custom latin name with one letter misheard still counts */
+        if(name && /^[a-z]{3,}$/.test(name)){
+          for(var i=0;i+name.length<=t.length;i++){
+            var diff=0;
+            for(var j=0;j<name.length;j++) if(t[i+j]!==name[j]) diff++;
+            if(diff<=1) return true;
+          }
+        }
+        return false;
+      }
+      /* 聲控指令用模糊比對，不用說得很準：
+         同音字、漏一個字、中間夾字、只說關鍵字，都算聽懂。 */
+      function pairNear(t, first, second){
+        /* both syllables heard in order, up to 3 filler chars between
+           (轉個圈 / 握一下手 / 玩個球), either may be a homophone */
+        for(var i=0;i<t.length;i++){
+          if(first.indexOf(t[i])<0) continue;
+          for(var j=i+1;j<t.length && j<=i+4;j++){
+            if(second.indexOf(t[j])>=0) return true;
+          }
+        }
+        return false;
+      }
+      function heardCommand(transcript){
+        var t=cleanTranscript(transcript);
+        if(!t) return null;
+        var short = t.length<=8 || heardName(transcript);
+        /* two-syllable phrases, homophones allowed on either syllable */
+        if(pairNear(t,"換换還还喚唤","手守首") || /換一隻|换一只|另一隻手|另一只手|換爪|换爪|換腳|换脚/.test(t)) return "switch";
+        if(pairNear(t,"裝装莊庄張张","死屍尸") || /假死|扮死|playdead/.test(t)) return "dead";
+        if(pairNear(t,"轉转專磚賺","圈全權拳圓圆") || /圈圈|轉轉|转转/.test(t)) return "spin";
+        if(pairNear(t,"握沃","手守首受") || /握握|手手/.test(t)) return "handshake";
+        if(pairNear(t,"坐座","下夏嚇好著着穩稳") || /坐坐|座座|做下|左下|作下/.test(t)) return "sit";
+        if(pairNear(t,"蝴胡湖","蝶疊爹") || /撲蝴|扑蝴/.test(t)) return "butterfly";
+        if(pairNear(t,"玩追拍丟丢","球秋邱") || /球球/.test(t)) return "toy";
+        if(pairNear(t,"雞鸡機基積","腿推退") ||
+           /餵食|喂食|吃飯|吃饭|吃東西|吃东西|餵牠|喂它|餵他|餵他|雞雞|鸡鸡/.test(t)) return "feed";
+        if(pairNear(t,"摸魔模","頭头") || /摸摸/.test(t)) return "pet";
+        if(pairNear(t,"睡水稅","覺觉教叫") || /去睡|睡吧|晚安/.test(t)) return "sleep";
+        if(pairNear(t,"散三傘","步布") || /走走|出去玩|去玩/.test(t)) return "walk";
+        if(pairNear(t,"過过國果回","來来萊") || /來這|来这|來我|来我|來一下|来一下|到這裡|到这里|快來|快来/.test(t)) return "come";
+        /* one keyword is enough in a short utterance (or after its name):
+           說「轉」「坐」「球」「雞腿」…一個字也照做 */
+        if(short){
+          if(t.length<=5 && /[換换]/.test(t)) return "switch";
+          if(t.length<=5 && /死/.test(t)) return "dead";
+          if(/[轉转]/.test(t)) return "spin";
+          if(/握/.test(t)) return "handshake";
+          if(/[坐座]/.test(t)) return "sit";
+          if(/[撲扑蝴蝶]/.test(t)) return "butterfly";
+          if(/球/.test(t)) return "toy";
+          if(/[雞鸡餵喂]/.test(t)) return "feed";
+          if(/摸/.test(t)) return "pet";
+          if(/睡/.test(t)) return "sleep";
+          if(/散步|步/.test(t)) return "walk";
+          if(t.length<=4 && /來|来/.test(t)) return "come";
+        }
+        return null;
+      }
+      function runCommand(cmd, transcript){
+        var now=Date.now();
+        if(game.on) return;
+        /* interim + final results repeat the same phrase: ignore the echo,
+           but a different command right after still goes through */
+        if(cmd===lastCommand && now-lastCommandAt<3500) return;
+        if(cmd!==lastCommand && now-lastCommandAt<900) return;
+        lastCommand=cmd; lastCommandAt=now;
+        showHeard("聽到「"+(transcript||"").trim()+"」，照做！", 2600);
+        if(cmd==="come"){ comeHere(); return; }
+        if(cmd==="sleep"){ if(!S.sleeping) toggleSleep(); return; }
+        wakeIfSleeping();
+        if(cmd==="toy") playToy();
+        else if(cmd==="feed") feedChicken();
+        else if(cmd==="pet") pet();
+        else if(cmd==="butterfly") startButterfly();
+        else if(cmd==="walk") goWalk();
+        else train(cmd,true);
+      }
+      function handleTranscript(transcript, isFinal){
+        var cmd=heardCommand(transcript);
+        if(cmd){ runCommand(cmd, transcript); return true; }
+        if(heardName(transcript)){
+          var now=Date.now();
+          if(now-lastCallAt>=3000) showHeard("聽到你喊「"+S.name+"」了！", 2600);
+          comeHere();
+          return true;
+        }
+        if(isFinal && cleanTranscript(transcript).length>=2){
+          showHeard("聽到「"+transcript.trim()+"」", 3000);
+          var now2=Date.now();
+          if(mode==="idle" && now2-lastHeardHintAt>14000){
+            lastHeardHintAt=now2;
+            say("我聽到你說話了！喊「"+S.name+"」我就過來，說「坐下」「握手」「換手」「轉圈」「裝死」「玩球」「雞腿」我也會照做。");
+          }
+        }else if(cleanTranscript(transcript).length>=1){
+          showHeard("聽到「"+transcript.trim()+"」…", 1800);
+        }
+        return false;
+      }
+      function scheduleRestart(delay){
+        if(!listeningWanted || document.hidden) return;
+        clearTimeout(recogRestartTimer);
+        recogRestartTimer=setTimeout(startRecognition, delay==null?400:delay);
+      }
+      function startRecognition(){
+        if(!Recognition || listening || !listeningWanted) return;
+        if(!recog){
+          recog=new Recognition();
+          recog.lang="zh-TW";
+          recog.continuous=true;
+          recog.interimResults=true;
+          recog.maxAlternatives=5;
+          recog.onstart=function(){
+            listening=true; restartAttempts=0; lastRecogEventAt=Date.now();
+            updateMicLabel();
+          };
+          recog.onresult=function(e){
+            lastRecogEventAt=Date.now();
+            for(var i=e.resultIndex;i<e.results.length;i++){
+              var acted=false;
+              for(var j=0;j<e.results[i].length;j++){
+                var transcript=e.results[i][j].transcript;
+                if(heardCommand(transcript) || heardName(transcript)){
+                  handleTranscript(transcript, e.results[i].isFinal);
+                  acted=true;
+                  break;
+                }
+              }
+              if(!acted && e.results[i][0]){
+                handleTranscript(e.results[i][0].transcript, e.results[i].isFinal);
+              }
+            }
+          };
+          recog.onerror=function(e){
+            lastRecogEventAt=Date.now();
+            if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+              listeningWanted=false; listening=false;
+              updateMicLabel();
+              showHeard("麥克風被擋住了", 5000);
+              toast("麥克風沒有允許開啟，在瀏覽器設定裡允許後再點一次");
+              say("聽不到你的聲音……允許麥克風之後，喊我名字我就會過來。按鈕也一樣可以陪我玩。");
+            }else if(e.error==="audio-capture"){
+              listeningWanted=false; listening=false;
+              updateMicLabel();
+              showHeard("找不到麥克風", 5000);
+              toast("這台裝置找不到可用的麥克風");
+            }else if(e.error==="network"){
+              showHeard("語音服務連不上，正在重試…", 3000);
+            }
+            /* no-speech / aborted / network: onend restarts the session */
+          };
+          recog.onend=function(){
+            listening=false; lastRecogEventAt=Date.now();
+            updateMicLabel();
+            if(listeningWanted && !document.hidden){
+              restartAttempts++;
+              scheduleRestart(Math.min(400*restartAttempts, 2400));
+            }
+          };
+        }
+        try{
+          recog.start();
+          lastRecogEventAt=Date.now();
+          /* listening flips true in onstart; if start() throws because the
+             previous session has not fully ended, retry instead of
+             pretending we are listening forever */
+        }catch(e){
+          listening=false;
+          scheduleRestart(700);
+        }
+        updateMicLabel();
+      }
+      function stopRecognition(){
+        clearTimeout(recogRestartTimer);
+        if(recog && listening){
+          try{ recog.stop(); }catch(e){}
+        }
+        listening=false;
+        updateMicLabel();
+      }
+      /* watchdog: a session that silently died gets restarted */
+      setInterval(function(){
+        if(!listeningWanted || document.hidden || !Recognition) return;
+        if(!listening){ startRecognition(); return; }
+        if(Date.now()-lastRecogEventAt>30000){
+          lastRecogEventAt=Date.now();
+          try{ recog.stop(); }catch(e){ listening=false; scheduleRestart(600); }
+        }
+      }, 4000);
+      micBtn.addEventListener("click",function(){
+        pop();
+        if(!Recognition){
+          toast("這台裝置不支援語音辨識，展開下面按鈕一樣可以陪牠玩");
+          say("這台裝置聽不到我說話……用下面的按鈕，我一樣會照做哦。");
+          showHeard("這台裝置不支援語音辨識", 4200);
+          return;
+        }
+        listeningWanted=!listeningWanted;
+        restartAttempts=0;
+        updateMicLabel();
+        if(listeningWanted){
+          startRecognition();
+          showHeard("正在聆聽，喊「"+S.name+"」試試", 4200);
+          toast("麥克風開啟啦，喊「"+S.name+"」牠就過來，說「坐下」牠也會照做");
+          say("大耳朵上線！喊「"+S.name+"」我就跑過來，說「坐下」「握手」「換手」「轉圈」「裝死」我也會照做。");
+        }else{
+          stopRecognition();
+          showHeard("麥克風關閉了", 2400);
+          toast("麥克風關閉啦");
+          say("耳朵休息一下，想喊我再點右下角麥克風。");
+        }
+      });
+      document.addEventListener("visibilitychange",function(){
+        if(document.hidden) stopRecognition();
+        else if(listeningWanted) startRecognition();
+      });
+      updateMicLabel();
+
+      /* ---------- ambient decay ---------- */
+      setInterval(function(){
+        if(S.sleeping){
+          S.energy=clamp(S.energy+4);
+          S.full=clamp(S.full-1);
+          if(S.energy>=100){ wakeUp(true); return; }
+        }else if(!game.on){
+          S.full=clamp(S.full-1);
+          S.mood=clamp(S.mood-(S.full<25?2:1));
+          S.energy=clamp(S.energy-1);
+        }
+        render();
+      },20000);
+
+      /* ---------- init: it starts amusing itself right away ---------- */
+      render();
+      say(speechEl.textContent);
+      if(!reducedMotion){
+        goIdle(true);
+      }
+    })();
+    </script>
+  </body>
+</html>
