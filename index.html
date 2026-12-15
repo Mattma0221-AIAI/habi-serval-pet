@@ -169,7 +169,7 @@
       .drawer-handle .chev{display:inline-block;transition:transform .35s ease;font-size:12px}
       .drawer.open .drawer-handle .chev{transform:rotate(180deg)}
       .drawer .actions{
-        display:none;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;
+        display:none;grid-template-columns:repeat(5,1fr);gap:6px;width:100%;
       }
       .drawer.open .actions{
         display:grid;margin-top:8px;animation:drawerup .38s ease;
@@ -289,6 +289,45 @@
         .speech{font-size:12.5px;padding:6px 10px}
       }
 
+      /* ---------- mini games: slot machine & scratch card ---------- */
+      .mini-head{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+      .mini-head h3{font-family:"Noto Serif TC","Noto Sans TC",serif;font-weight:900;font-size:21px;margin:0;flex:1}
+      .mini-coins{background:#2a2118;color:#ffd873;border-radius:999px;padding:5px 14px;font-weight:900;font-size:14px;white-space:nowrap}
+      .mini-rule{margin:0 0 12px;color:var(--muted);font-size:13.5px;line-height:1.6}
+      .mini-rule b{color:var(--accent-ink)}
+      .slot-machine{background:linear-gradient(180deg,#5b2a4a,#3d1c34);border:2px solid #8a4a72;border-radius:20px;padding:14px 12px 12px}
+      .slot-lights{display:flex;justify-content:space-between;padding:0 6px 10px}
+      .slot-lights i{width:9px;height:9px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 8px #ffd873}
+      .slot-reels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+      .slot-reel{background:#fff8ec;border-radius:14px;overflow:hidden}
+      .slot-cell{height:64px;display:grid;place-items:center;border-bottom:1.5px solid #e8dcc4;font-family:"Noto Serif TC",serif;font-weight:900;font-size:34px;color:#c0392b}
+      .slot-cell:last-child{border-bottom:none}
+      .slot-cell svg{width:40px;height:40px}
+      .slot-cell.win{background:#ffe9a8;box-shadow:inset 0 0 0 3px #f2b544}
+      .slot-msg{margin:12px 0 0;text-align:center;color:#fff8ec;font-weight:900;font-size:15px;min-height:22px}
+      .bet-row{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+      .bet-btn{border:2px solid var(--sheet-line);background:var(--surface2);border-radius:999px;width:48px;height:48px;font-weight:900;font-size:15px;color:var(--ink)}
+      .bet-btn.on{background:linear-gradient(135deg,#f0c46a,#d98f2e);border-color:#c98a2e;color:#2a1c08}
+      .bet-row .btn{flex:1;min-height:52px;font-size:17px;border-radius:999px}
+      .bet-row .btn:disabled{opacity:.55}
+      .mini-stats{margin:12px 0 0;text-align:center;color:var(--muted);font-size:12.5px;font-weight:700}
+      .scratch-themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+      .scratch-theme{border:2px solid var(--sheet-line);border-radius:14px;padding:10px 6px;font-weight:900;font-size:14px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55);min-height:56px}
+      .scratch-theme small{display:block;font-weight:700;font-size:11px;opacity:.92;margin-top:2px}
+      .scratch-theme.on{box-shadow:0 0 0 3px var(--gold)}
+      .theme-sunset{background:linear-gradient(135deg,#e8834a,#c94f6d)}
+      .theme-tree{background:linear-gradient(135deg,#4da35e,#2e7d5b)}
+      .theme-creek{background:linear-gradient(135deg,#3a9ad9,#2e6da4)}
+      .scratch-card{position:relative;border:2px dashed #c98a2e;border-radius:16px;overflow:hidden;background:#fff8ec;min-height:190px;display:grid;place-items:center}
+      .scratch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;padding:14px}
+      .scratch-cell{background:#fff;border:1.5px solid #e8dcc4;border-radius:12px;min-height:52px;display:grid;place-items:center;font-weight:900;font-size:16px;color:#8a5a08}
+      .scratch-cell.win{background:#ffe9a8;box-shadow:inset 0 0 0 3px #f2b544}
+      .scratch-empty{color:var(--muted);font-weight:700;font-size:14.5px;padding:24px;text-align:center;line-height:1.7}
+      #scratchCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+      .scratch-progress{height:8px;background:rgba(70,85,50,.18);border-radius:999px;overflow:hidden;margin-top:10px}
+      .scratch-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#e0a83c);transition:width .2s}
+      @media (max-width:400px){ .slot-cell{height:56px;font-size:30px} .slot-cell svg{width:34px;height:34px} }
+
       /* ---------- widget ---------- */
       .widget{display:none}
       html[data-hatch-view="widget"] body{background:transparent}
@@ -327,6 +366,8 @@
         <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3 11h18c0 5-3.6 8.4-9 8.4S3 16 3 11z" fill="#e96f4e"/><ellipse cx="12" cy="11" rx="9" ry="2" fill="#c4522f"/><circle cx="9" cy="9.6" r="2" fill="#a9713a"/><circle cx="13.6" cy="9.2" r="2.3" fill="#bd8446"/><circle cx="16.6" cy="10" r="1.6" fill="#a9713a"/></symbol>
         <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#e23b3b"/><path d="M4.5 8.5c4.5 2.6 10.5 2.6 15 0M4.5 15.5c4.5-2.6 10.5-2.6 15 0" fill="none" stroke="#fff" stroke-width="1.7"/></symbol>
         <symbol id="i-meat" viewBox="0 0 24 24"><path d="M15.8 3.6a6.4 6.4 0 1 1-8.6 8.6L4 15.4a2.9 2.9 0 1 0 4.1 4.1l3.2-3.2a6.4 6.4 0 0 0 4.5-12.7z" fill="#d95f4e"/><ellipse cx="15" cy="9" rx="3" ry="3.8" fill="#f0927f" transform="rotate(24 15 9)"/></symbol>
+        <symbol id="i-slot" viewBox="0 0 24 24"><rect x="3" y="6" width="15" height="14" rx="3" fill="#8a4a72"/><rect x="5.5" y="9" width="10" height="6" rx="1.5" fill="#fff8ec"/><text x="10.5" y="14.2" text-anchor="middle" font-size="6.5" font-weight="900" fill="#c0392b">777</text><path d="M18 9l3-4" stroke="#8a4a72" stroke-width="2.2" stroke-linecap="round"/><circle cx="21.4" cy="4.2" r="2" fill="#e23b3b"/><circle cx="7" cy="17.6" r="1.3" fill="#ffd873"/><circle cx="10.5" cy="17.6" r="1.3" fill="#ffd873"/><circle cx="14" cy="17.6" r="1.3" fill="#ffd873"/></symbol>
+        <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6z" fill="#d98f2e"/><path d="M14.5 7v2M14.5 11v2M14.5 15v2" stroke="#fff8ec" stroke-width="1.8" stroke-linecap="round"/><path d="M6 10.2l1.1 2.3L9.6 13l-1.8 1.8.4 2.5L6 16.1l-2.2 1.2.4-2.5L2.4 13l2.5-.5z" fill="#fff8ec" transform="translate(1.6 -1) scale(.92)"/></symbol>
       </defs>
     </svg>
 
@@ -398,6 +439,8 @@
           <button class="act" id="actSleep"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg><span id="sleepLabel">睡覺</span></button>
           <button class="act" id="actWalk"><svg viewBox="0 0 24 24"><use href="#i-paw"/></svg>去散步</button>
           <button class="act" data-panel="panelChat" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg>聊天</button>
+          <button class="act" data-panel="panelSlot" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-slot"/></svg>老虎機</button>
+          <button class="act" data-panel="panelScratch" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-ticket"/></svg>刮刮樂</button>
           </section>
         </div>
       </div>
@@ -441,6 +484,43 @@
       </div>
 
 
+
+      <div class="subpanel" id="panelSlot" role="dialog" aria-label="草原老虎機">
+        <div class="mini-head"><h3>草原老虎機</h3><span class="mini-coins"><span id="slotCoins">60</span> 金幣</span><button class="sheet-close" data-close aria-label="關閉">✕</button></div>
+        <p class="mini-rule">三排加兩條斜線，<b>5 條線</b>都算。同一條線三個一樣就中獎：<b>777 是 50 倍</b>，爪子 20 倍，雞腿 12 倍，球 8 倍，愛心 6 倍，閃電 5 倍，星星 4 倍。</p>
+        <div class="slot-machine">
+          <div class="slot-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="slot-reels" id="slotReels"></div>
+          <p class="slot-msg" id="slotMsg">選好下注，拉下把手試試手氣！</p>
+        </div>
+        <div class="bet-row">
+          <button class="bet-btn" data-bet="5">5</button>
+          <button class="bet-btn on" data-bet="10">10</button>
+          <button class="bet-btn" data-bet="25">25</button>
+          <button class="bet-btn" data-bet="50">50</button>
+          <button class="btn" id="slotSpin">旋轉・10 金幣</button>
+        </div>
+        <p class="mini-stats" id="slotStats">累計 0 轉・中獎 0 次・投入 0・付出 0 金幣</p>
+      </div>
+
+      <div class="subpanel" id="panelScratch" role="dialog" aria-label="草原刮刮樂">
+        <div class="mini-head"><h3>草原刮刮樂</h3><span class="mini-coins"><span id="scratchCoins">60</span> 金幣</span><button class="sheet-close" data-close aria-label="關閉">✕</button></div>
+        <p class="mini-rule">每張 <b>10 金幣</b>，頭獎 <b>1,000 金幣</b>。用手指把銀漆刮開，<b>刮出三個相同金額</b>，就贏那個金額。</p>
+        <div class="scratch-themes">
+          <button class="scratch-theme theme-sunset on" data-theme="草原夕陽">草原夕陽<small>夕陽下・好運來</small></button>
+          <button class="scratch-theme theme-tree" data-theme="金合歡樹下">金合歡樹下<small>樹蔭裡・藏寶藏</small></button>
+          <button class="scratch-theme theme-creek" data-theme="小溪邊">小溪邊<small>水花裡・亮晶晶</small></button>
+        </div>
+        <div class="scratch-card" id="scratchCard">
+          <div class="scratch-empty" id="scratchEmpty">選好主題，買一張刮刮看，<br />說不定 HABI 會帶來好運！</div>
+        </div>
+        <div class="scratch-progress" aria-hidden="true"><i id="scratchBar"></i></div>
+        <div class="bet-row">
+          <button class="btn" id="scratchBuy">買一張・10 金幣</button>
+          <button class="btn ghost" id="scratchReveal" disabled>一鍵刮開</button>
+        </div>
+        <p class="mini-stats" id="scratchStats">累計買 0 張・中獎 0 次・投入 0・付出 0 金幣</p>
+      </div>
 
       <section class="sheet gift" id="sheetGift" role="dialog" aria-label="送給朋友">
         <div class="sheet-head"><h2>做一隻送朋友 · 寵物模板</h2><button class="sheet-close" data-close aria-label="關閉">✕</button></div>
@@ -815,6 +895,7 @@
       function render(){
         ["full","mood","energy"].forEach(renderBar);
         $("coinNum").textContent=S.coins;
+        if(typeof updateMiniCoins==="function") updateMiniCoins();
         $("levelNum").textContent=S.level;
         $("levelTitle").textContent=LEVEL_TITLES[Math.min(S.level-1, LEVEL_TITLES.length-1)];
         $("bar-exp").style.width=Math.round(S.exp/expNeed()*100)+"%";
@@ -1129,6 +1210,253 @@
         b.addEventListener("click",function(){ sendChat(b.dataset.say); });
       });
 
+      /* ---------- mini games: slot machine & scratch card ---------- */
+      function updateMiniCoins(){
+        if($("slotCoins")) $("slotCoins").textContent=S.coins;
+        if($("scratchCoins")) $("scratchCoins").textContent=S.coins;
+      }
+      function rescueCoins(msgEl){
+        /* never let the player get stuck with no coins to play with */
+        S.coins+=30; render(); updateMiniCoins();
+        if(msgEl) msgEl.textContent=S.name+" 在草叢裡撿到 30 金幣，送給你繼續玩！";
+        say("金幣不夠啦？我去草叢裡撿了 30 金幣給你！");
+        particles("★","#f2b544",6);
+      }
+
+      /* slot machine: 3 reels x 3 rows, 5 paylines */
+      var SLOT_SYMBOLS=[
+        {id:"seven", html:"7", pay:50, weight:2},
+        {id:"paw",   html:'<svg viewBox="0 0 24 24"><use href="#i-paw"/></svg>', pay:20, weight:5},
+        {id:"meat",  html:'<svg viewBox="0 0 24 24"><use href="#i-meat"/></svg>', pay:12, weight:8},
+        {id:"ball",  html:'<svg viewBox="0 0 24 24"><use href="#i-ball"/></svg>', pay:8,  weight:10},
+        {id:"heart", html:'<svg viewBox="0 0 24 24"><use href="#i-heart"/></svg>', pay:6, weight:12},
+        {id:"bolt",  html:'<svg viewBox="0 0 24 24"><use href="#i-bolt"/></svg>', pay:5,  weight:14},
+        {id:"star",  html:"★", pay:4, weight:16}
+      ];
+      var slotBet=10, slotSpinning=false;
+      var slotStat={spins:0,wins:0,in:0,out:0};
+      var slotGrid=[["paw","meat","ball"],["seven","paw","heart"],["star","bolt","meat"]];
+      function slotSymbol(id){
+        for(var i=0;i<SLOT_SYMBOLS.length;i++) if(SLOT_SYMBOLS[i].id===id) return SLOT_SYMBOLS[i];
+        return SLOT_SYMBOLS[0];
+      }
+      function slotRandom(){
+        var total=0,i;
+        for(i=0;i<SLOT_SYMBOLS.length;i++) total+=SLOT_SYMBOLS[i].weight;
+        var r=Math.random()*total;
+        for(i=0;i<SLOT_SYMBOLS.length;i++){ r-=SLOT_SYMBOLS[i].weight; if(r<=0) return SLOT_SYMBOLS[i].id; }
+        return "star";
+      }
+      function drawSlot(winCells){
+        var html="";
+        for(var c=0;c<3;c++){
+          html+='<div class="slot-reel">';
+          for(var r=0;r<3;r++){
+            var win=winCells && winCells[c+"-"+r];
+            html+='<div class="slot-cell'+(win?" win":"")+'">'+slotSymbol(slotGrid[c][r]).html+'</div>';
+          }
+          html+='</div>';
+        }
+        $("slotReels").innerHTML=html;
+      }
+      function slotStatsText(){
+        $("slotStats").textContent="累計 "+slotStat.spins+" 轉・中獎 "+slotStat.wins+" 次・投入 "+slotStat.in+"・付出 "+slotStat.out+" 金幣";
+      }
+      document.querySelectorAll(".bet-btn").forEach(function(b){
+        b.addEventListener("click",function(){
+          if(slotSpinning) return;
+          slotBet=parseInt(b.dataset.bet,10)||10;
+          document.querySelectorAll(".bet-btn").forEach(function(x){ x.classList.toggle("on",x===b); });
+          $("slotSpin").textContent="旋轉・"+slotBet+" 金幣";
+          pop();
+        });
+      });
+      $("slotSpin").addEventListener("click",function(){
+        if(slotSpinning) return;
+        if(S.coins<slotBet){ rescueCoins($("slotMsg")); return; }
+        slotSpinning=true;
+        $("slotSpin").disabled=true;
+        S.coins-=slotBet; slotStat.spins++; slotStat.in+=slotBet;
+        render(); updateMiniCoins(); slotStatsText();
+        $("slotMsg").textContent="轉轉轉……"+S.name+" 盯著看，耳朵都豎起來了！";
+        pop();
+        var finalGrid=[[slotRandom(),slotRandom(),slotRandom()],
+                       [slotRandom(),slotRandom(),slotRandom()],
+                       [slotRandom(),slotRandom(),slotRandom()]];
+        var stopped=[false,false,false];
+        var ticker=setInterval(function(){
+          for(var c=0;c<3;c++) if(!stopped[c])
+            slotGrid[c]=[slotRandom(),slotRandom(),slotRandom()];
+          drawSlot(null);
+        },90);
+        [700,1150,1600].forEach(function(ms,c){
+          setTimeout(function(){
+            stopped[c]=true; slotGrid[c]=finalGrid[c]; drawSlot(null); pop();
+            if(c===2){
+              clearInterval(ticker);
+              finishSlot();
+            }
+          },ms);
+        });
+        function finishSlot(){
+          var lines=[[[0,0],[1,0],[2,0]],[[0,1],[1,1],[2,1]],[[0,2],[1,2],[2,2]],
+                     [[0,0],[1,1],[2,2]],[[0,2],[1,1],[2,0]]];
+          var payout=0, winCells={}, winLines=0;
+          lines.forEach(function(line){
+            var a=slotGrid[line[0][0]][line[0][1]];
+            if(a===slotGrid[line[1][0]][line[1][1]] && a===slotGrid[line[2][0]][line[2][1]]){
+              payout+=slotBet*slotSymbol(a).pay; winLines++;
+              line.forEach(function(cell){ winCells[cell[0]+"-"+cell[1]]=true; });
+            }
+          });
+          slotSpinning=false;
+          $("slotSpin").disabled=false;
+          if(payout>0){
+            S.coins+=payout; slotStat.wins++; slotStat.out+=payout;
+            S.mood=clamp(S.mood+8); gainExp(5);
+            $("slotMsg").textContent="中獎啦！"+winLines+" 條線，贏得 "+payout+" 金幣！";
+            say("中獎啦！贏了 "+payout+" 金幣，我是不是你的幸運貓？");
+            particles("★","#f2b544",9);
+          }else{
+            $("slotMsg").textContent="差一點點……下一轉好運就站在我們這邊的！";
+            say("差一點點，下一次一定中！");
+          }
+          drawSlot(winCells);
+          render(); updateMiniCoins(); slotStatsText();
+          if(S.coins<5) setTimeout(function(){ rescueCoins($("slotMsg")); },1400);
+        }
+      });
+      drawSlot(null); slotStatsText(); updateMiniCoins();
+
+      /* scratch card: buy for 10, scratch the silver off, match 3 amounts */
+      var scratchTheme="草原夕陽", scratchActive=false, scratchDone=true;
+      var scratchStat={bought:0,wins:0,in:0,out:0};
+      var scratchPrize=0, scratchCells=[];
+      function scratchStatsText(){
+        $("scratchStats").textContent="累計買 "+scratchStat.bought+" 張・中獎 "+scratchStat.wins+" 次・投入 "+scratchStat.in+"・付出 "+scratchStat.out+" 金幣";
+      }
+      document.querySelectorAll(".scratch-theme").forEach(function(b){
+        b.addEventListener("click",function(){
+          if(scratchActive && !scratchDone) return;
+          scratchTheme=b.dataset.theme;
+          document.querySelectorAll(".scratch-theme").forEach(function(x){ x.classList.toggle("on",x===b); });
+          pop();
+        });
+      });
+      function makeScratchGrid(){
+        var roll=Math.random(), prize=0;
+        if(roll<0.0005) prize=1000;
+        else if(roll<0.0035) prize=500;
+        else if(roll<0.0185) prize=100;
+        else if(roll<0.0585) prize=50;
+        else if(roll<0.1585) prize=20;
+        else if(roll<0.3385) prize=10;
+        var amounts=[10,20,50,100,500,1000];
+        var cells=[], counts={};
+        function push(v){ cells.push(v); counts[v]=(counts[v]||0)+1; }
+        if(prize>0){ push(prize); push(prize); push(prize); }
+        while(cells.length<9){
+          var v=amounts[Math.floor(Math.random()*amounts.length)];
+          if((counts[v]||0)>=2) continue; /* no accidental second triple */
+          push(v);
+        }
+        for(var i=cells.length-1;i>0;i--){
+          var j=Math.floor(Math.random()*(i+1)), t=cells[i]; cells[i]=cells[j]; cells[j]=t;
+        }
+        return {prize:prize, cells:cells};
+      }
+      function finishScratch(){
+        if(scratchDone) return;
+        scratchDone=true; scratchActive=false;
+        var canvas=$("scratchCanvas");
+        if(canvas) canvas.remove();
+        $("scratchBar").style.width="100%";
+        $("scratchReveal").disabled=true;
+        if(scratchPrize>0){
+          S.coins+=scratchPrize; scratchStat.wins++; scratchStat.out+=scratchPrize;
+          S.mood=clamp(S.mood+8); gainExp(5);
+          document.querySelectorAll(".scratch-cell").forEach(function(el){
+            if(parseInt(el.dataset.amount,10)===scratchPrize) el.classList.add("win");
+          });
+          say("刮中啦！"+scratchPrize+" 金幣，我就說我帶來好運！");
+          particles("★","#f2b544",9);
+        }else{
+          say("這張沒中，沒關係，下一張說不定就是頭獎！");
+        }
+        render(); updateMiniCoins(); scratchStatsText();
+        if(S.coins<10) setTimeout(function(){ rescueCoins(null); },1400);
+      }
+      $("scratchBuy").addEventListener("click",function(){
+        if(scratchActive && !scratchDone) return;
+        if(S.coins<10){ rescueCoins(null); return; }
+        S.coins-=10; scratchStat.bought++; scratchStat.in+=10;
+        var made=makeScratchGrid();
+        scratchPrize=made.prize; scratchCells=made.cells;
+        scratchActive=true; scratchDone=false;
+        var card=$("scratchCard");
+        var html='<div class="scratch-grid">';
+        scratchCells.forEach(function(v){
+          html+='<div class="scratch-cell" data-amount="'+v+'">'+v+' 金幣</div>';
+        });
+        html+='</div><canvas id="scratchCanvas" aria-label="用手指刮開銀漆"></canvas>';
+        card.innerHTML=html;
+        $("scratchBar").style.width="0%";
+        $("scratchReveal").disabled=false;
+        render(); updateMiniCoins(); scratchStatsText(); pop();
+        say(scratchTheme+"刮刮樂，用手指把銀漆刮開吧！");
+        var canvas=$("scratchCanvas");
+        var rect=card.getBoundingClientRect();
+        canvas.width=Math.max(300,Math.round(rect.width*2));
+        canvas.height=Math.max(200,Math.round(rect.height*2));
+        var ctx=canvas.getContext("2d");
+        var grad=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+        grad.addColorStop(0,"#c9d4e8"); grad.addColorStop(0.5,"#aebdd6"); grad.addColorStop(1,"#c9d4e8");
+        ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle="rgba(70,85,120,.75)";
+        ctx.font="900 "+Math.round(canvas.width/11)+"px 'Noto Sans TC',sans-serif";
+        ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.fillText("刮開好運", canvas.width/2, canvas.height/2);
+        var scratching=false, lastCheck=0;
+        function scratchAt(e){
+          var r=canvas.getBoundingClientRect();
+          var x=(e.clientX-r.left)/r.width*canvas.width;
+          var y=(e.clientY-r.top)/r.height*canvas.height;
+          ctx.globalCompositeOperation="destination-out";
+          ctx.beginPath();
+          ctx.arc(x,y,canvas.width/13,0,Math.PI*2);
+          ctx.fill();
+          var now=Date.now();
+          if(now-lastCheck>220){
+            lastCheck=now;
+            try{
+              var data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+              var clear=0, total=0;
+              for(var i=3;i<data.length;i+=4*37){ total++; if(data[i]<40) clear++; }
+              var pct=Math.round(clear/total*100);
+              $("scratchBar").style.width=pct+"%";
+              if(pct>=55) finishScratch();
+            }catch(err){ /* canvas read blocked: the reveal button still works */ }
+          }
+        }
+        canvas.addEventListener("pointerdown",function(e){
+          scratching=true;
+          try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+          scratchAt(e);
+        });
+        canvas.addEventListener("pointermove",function(e){ if(scratching) scratchAt(e); });
+        canvas.addEventListener("pointerup",function(){ scratching=false; });
+        canvas.addEventListener("pointercancel",function(){ scratching=false; });
+      });
+      $("scratchReveal").addEventListener("click",function(){
+        if(scratchActive && !scratchDone) finishScratch();
+      });
+      scratchStatsText();
+      function openMiniGame(which){
+        wakeIfSleeping();
+        updateMiniCoins();
+        openSheet($(which==="slot" ? "panelSlot" : "panelScratch"));
+      }
+
       /* ---------- rename ---------- */
       function setName(name, silent){
         name=(name||"").trim().slice(0,8) || "HABI";
@@ -1412,6 +1740,8 @@
         if(!t) return null;
         var short = t.length<=8 || heardName(transcript);
         /* two-syllable phrases, homophones allowed on either syllable */
+        if(/老虎|拉霸|拉把|slot/i.test(t)) return "slot";
+        if(/刮刮|刮卡|刮樂|刮乐/.test(t)) return "scratch";
         if(pairNear(t,"換换還还喚唤","手守首") || /換一隻|换一只|另一隻手|另一只手|換爪|换爪|換腳|换脚/.test(t)) return "switch";
         if(pairNear(t,"裝装莊庄張张","死屍尸") || /假死|扮死|playdead/.test(t)) return "dead";
         if(pairNear(t,"轉转專磚賺","圈全權拳圓圆") || /圈圈|轉轉|转转/.test(t)) return "spin";
@@ -1455,7 +1785,9 @@
         if(cmd==="come"){ comeHere(); return; }
         if(cmd==="sleep"){ if(!S.sleeping) toggleSleep(); return; }
         wakeIfSleeping();
-        if(cmd==="toy") playToy();
+        if(cmd==="slot") openMiniGame("slot");
+        else if(cmd==="scratch") openMiniGame("scratch");
+        else if(cmd==="toy") playToy();
         else if(cmd==="feed") feedChicken();
         else if(cmd==="pet") pet();
         else if(cmd==="butterfly") startButterfly();
