@@ -118,6 +118,23 @@
       .exp-row .bar>i{background:linear-gradient(90deg,var(--accent),#e0a83c)}
 
       .utility{display:flex;gap:5px;margin-top:7px;justify-content:flex-end;flex-wrap:nowrap}
+
+      /* top status auto-hides, only the name stays; tap the name to
+         bring the level, coins, stats and chips back for a few seconds */
+      .level-badge,.coinbox{transition:opacity .45s ease,transform .45s ease}
+      .stats,.utility{
+        overflow:hidden;max-height:120px;
+        transition:opacity .45s ease,max-height .45s ease,margin-top .45s ease,padding-top .45s ease,padding-bottom .45s ease,border-width .45s ease;
+      }
+      .ui.top-hidden .level-badge,.ui.top-hidden .coinbox{
+        opacity:0;transform:translateY(-8px);pointer-events:none;
+      }
+      .ui.top-hidden .stats,.ui.top-hidden .utility{
+        opacity:0;max-height:0;margin-top:0;padding-top:0;padding-bottom:0;border-width:0;pointer-events:none;
+      }
+      @media (prefers-reduced-motion:reduce){
+        .level-badge,.coinbox,.stats,.utility{transition:none}
+      }
       .chip{
         background:var(--glass);border:1.5px solid var(--line);border-radius:999px;backdrop-filter:blur(8px);
         padding:3px 8px;font-weight:700;font-size:11.5px;white-space:nowrap;min-height:26px;color:var(--ink);
@@ -1134,6 +1151,25 @@
         if(e.key==="Enter") this.blur();
       });
       $("giftName").addEventListener("change",function(){ setName(this.value); });
+
+      /* ---------- top status auto-hide: only the name stays ---------- */
+      var topHideTimer=null;
+      function showTopStatus(){
+        document.querySelector(".ui").classList.remove("top-hidden");
+        clearTimeout(topHideTimer);
+        topHideTimer=setTimeout(function(){
+          /* keep it open while the name is being edited */
+          if(document.activeElement===$("petNameInput")){ showTopStatus(); return; }
+          document.querySelector(".ui").classList.add("top-hidden");
+        }, 3000);
+      }
+      document.querySelector(".namebox").addEventListener("pointerdown", showTopStatus);
+      document.querySelector(".topbar").addEventListener("pointerdown", showTopStatus);
+      document.querySelector(".stats").addEventListener("pointerdown", showTopStatus);
+      document.querySelector(".utility").addEventListener("pointerdown", showTopStatus);
+      $("petNameInput").addEventListener("focus", showTopStatus);
+      $("petNameInput").addEventListener("blur", showTopStatus);
+      showTopStatus();
 
       /* ---------- gift template: pet code ---------- */
       function makeCode(){
